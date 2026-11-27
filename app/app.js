@@ -659,6 +659,22 @@
     });
     inputs.beat_name.addEventListener("input", function () { beatId = null; saveDraft(); });
 
+    // The UA name is suggested from the RU one; a value typed by hand is never replaced.
+    var uaNote = h("p", { className: "note" }); uaNote.hidden = true;
+    inputs.client_name_ua.parentNode.appendChild(uaNote);
+    var autoUa = "", uaSeq = 0;
+    inputs.client_name_ru.addEventListener("change", function () {
+      var ru = inputs.client_name_ru.value.trim(), seq = ++uaSeq;
+      if (!ru || (inputs.client_name_ua.value.trim() && inputs.client_name_ua.value !== autoUa)) return;
+      api("GET", "/app/admin/name-ua?ru=" + encodeURIComponent(ru)).then(function (r) {
+        if (seq !== uaSeq || (inputs.client_name_ua.value.trim() && inputs.client_name_ua.value !== autoUa)) return;
+        autoUa = inputs.client_name_ua.value = r.ua;
+        uaNote.textContent = r.transcribed.length ? "Проверь: " + r.transcribed.join(", ") : "";
+        uaNote.hidden = !r.transcribed.length;
+        saveDraft();
+      }).catch(function () {});
+    });
+
     var pad = signaturePad("Очистить", TEXT.ru.sigTooLong);
     var error = h("p", { className: "error" }); error.hidden = true;
     function fail(text) { haptic("error"); error.textContent = text; error.hidden = false; create.disabled = false; }
