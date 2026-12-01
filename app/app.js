@@ -8,50 +8,26 @@
   var view = document.getElementById("view");
   var tabsEl = document.getElementById("tabs");
   var langButton = document.getElementById("lang");
-  var state = { me: null, tab: "products", lang: "ru", back: null, contracts: [], deepLink: null, deepSeen: false, deepInvalid: false, expired: false };
-  // ?contract=: any case, normalised to upper case; present but not a contract code shows a notice
-  var deep = /[?&]contract=([^&#]*)/i.exec(location.search);
-  if (deep) {
-    var deepCode = deep[1].toUpperCase();
-    state.deepSeen = true;
-    if (/^LC-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/.test(deepCode)) state.deepLink = deepCode; else state.deepInvalid = true;
-  }
-  var swipesLocked = false;
+  var state = { me: null, tab: "products", lang: "ru", back: null, expired: false };
 
   var TEXT = {
     ru: {
-      products: "Продукты", contracts: "Договоры", support: "Поддержка", panel: "Панель", loading: "Загрузка…", failed: "Не удалось загрузить. Закройте и откройте приложение ещё раз.", onlyTelegram: "Приложение открывается из бота в Telegram.",
+      products: "Продукты", support: "Поддержка", panel: "Панель", loading: "Загрузка…", failed: "Не удалось загрузить. Закройте и откройте приложение ещё раз.", onlyTelegram: "Приложение открывается из бота в Telegram.",
       active: "Лицензия активна, навсегда", revoked: "Лицензия отозвана", licensedTo: "Лицензия на имя", change: "Изменить", computers: "Компьютеры", none: "Не активирована", since: "Куплена", installer: "Установщик и руководство",
       installNote: "Если система блокирует установщик. macOS: Системные настройки > Конфиденциальность и безопасность > «Всё равно открыть». Windows: в окне SmartScreen «Подробнее» > «Выполнить в любом случае».",
       keyNote: "Ключ показывается один раз, в сообщении о покупке в чате с ботом. Если ключ потерян, напишите в поддержку.",
       empty: "На этом аккаунте пока нет продуктов. Ключ придёт в чат с ботом сразу после оплаты.", buy: "Купить", haveKey: "Уже есть ключ", keyLabel: "Ключ лицензии", add: "Добавить", badKey: "Такой ключ не подходит. Если он точно верный, напишите в поддержку.",
       nameLabel: "Имя в плагине", nameNote: "Плагин покажет новое имя при следующем обновлении лицензии.", save: "Сохранить", cancel: "Отмена", saveFailed: "Не удалось сохранить.",
       questions: "Вопросы по покупке, ключу или активации", write: "Написать в поддержку", bug: "Что-то работает неправильно", bugText: "Бот попросит описание в чате. Туда же можно приложить скриншот, видео или аудио.", report: "Сообщить об ошибке", reportFailed: "Сначала нажмите Start в чате с ботом.",
-      st_awaiting: "Ожидает подписи", st_signed: "Подписан", st_revoked: "Отозван", st_cancelled: "Отменён", currency: "грн",
-      contractsEmpty: "Договоров пока нет.", contractNo: "Договор №", beat: "Бит", dateLabel: "Дата", amount: "Сумма", statusLabel: "Статус", licensee: "Лицензиат",
-      sendPdf: "Прислать PDF в чат", pdfSent: "PDF отправлен в чат с ботом.", pdfFailed: "Не удалось отправить. Сначала нажмите Start в чате с ботом.", signAction: "Подписать",
-      readFirst: "Договор пришёл в чат с ботом: прочитайте его перед подписью.", yourSignature: "Ваша подпись", clear: "Очистить", agree: "Я прочитал(а) договор № {n} и подписываю его",
-      signedDone: "Подписано. Подписанный экземпляр отправлен в чат.", alreadySigned: "Этот договор уже подписан.", notSignable: "Этот договор уже нельзя подписать.",
-      notFound: "Договор не найден. Возможно, ссылка открыта с другого аккаунта Telegram.", rateLimited: "Слишком много попыток. Подождите немного и повторите.", needSignature: "Поставьте подпись в поле.", needAgree: "Отметьте, что прочитал(а) договор.",
-      netFailed: "Не получилось. Проверьте сеть и повторите.", toContracts: "К договорам",
-      badLink: "Ссылка на договор неверная", serverDown: "Сервер не ответил, попробуйте позже", sigTooLong: "Подпись слишком длинная: очистите и нарисуйте короче",
     },
     en: {
-      products: "Products", contracts: "Contracts", support: "Support", panel: "Panel", loading: "Loading…", failed: "Could not load. Close your account and open it again.", onlyTelegram: "Your account opens from the bot in Telegram.",
+      products: "Products", support: "Support", panel: "Panel", loading: "Loading…", failed: "Could not load. Close your account and open it again.", onlyTelegram: "Your account opens from the bot in Telegram.",
       active: "License active, for life", revoked: "License revoked", licensedTo: "Licensed to", change: "Change", computers: "Computers", none: "Not activated", since: "Purchased", installer: "Installer and manual",
       installNote: "If the system blocks the installer. macOS: System Settings > Privacy & Security > Open Anyway. Windows: in the SmartScreen window, More info > Run anyway.",
       keyNote: "The key is shown only once, in your purchase message in the chat with the bot. Lost it? Write to support.",
       empty: "There are no products on this account yet. The key arrives in the chat with the bot right after payment.", buy: "Buy", haveKey: "Already have a key", keyLabel: "License key", add: "Add", badKey: "That key does not fit. If you are sure it is right, write to support.",
       nameLabel: "Name in the plug-in", nameNote: "The plug-in shows the new name at its next license refresh.", save: "Save", cancel: "Cancel", saveFailed: "Could not save.",
       questions: "Questions about a purchase, key or activation", write: "Write to support", bug: "Something not working right", bugText: "The bot asks for a description in the chat. Attach a screenshot, video or audio there too.", report: "Report a bug", reportFailed: "Press Start in the chat with the bot first.",
-      st_awaiting: "Awaiting signature", st_signed: "Signed", st_revoked: "Revoked", st_cancelled: "Cancelled", currency: "UAH",
-      contractsEmpty: "No contracts yet.", contractNo: "Contract No.", beat: "Beat", dateLabel: "Date", amount: "Amount", statusLabel: "Status", licensee: "Licensee",
-      sendPdf: "Send the PDF to the chat", pdfSent: "The PDF is sent to the chat with the bot.", pdfFailed: "Could not send. Press Start in the chat with the bot first.", signAction: "Sign",
-      readFirst: "The contract arrived in the chat with the bot: read it before signing.", yourSignature: "Your signature", clear: "Clear", agree: "I have read contract No. {n} and sign it",
-      signedDone: "Signed. The signed copy is sent to the chat.", alreadySigned: "This contract is already signed.", notSignable: "This contract can no longer be signed.",
-      notFound: "Contract not found. The link may be opened from another Telegram account.", rateLimited: "Too many attempts. Wait a moment and try again.", needSignature: "Draw your signature in the box.", needAgree: "Tick that you have read the contract.",
-      netFailed: "It did not work. Check the network and try again.", toContracts: "Contracts",
-      badLink: "The contract link is invalid", serverDown: "The server did not respond, try again later", sigTooLong: "The signature is too long: clear it and draw a shorter one",
     },
   };
   function t(key) { return TEXT[state.lang][key]; }
@@ -73,13 +49,6 @@
     view.textContent = "";
     for (var i = 0; i < nodes.length; i++) if (nodes[i]) view.appendChild(nodes[i]);
     window.scrollTo(0, 0);
-    // A signature pad on screen: a vertical swipe would close the app instead of drawing.
-    var padShown = !!view.querySelector(".pad");
-    if (padShown !== swipesLocked) {
-      swipesLocked = padShown;
-      if (padShown && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-      else if (!padShown && tg.enableVerticalSwipes) tg.enableVerticalSwipes();
-    }
   }
   function button(text, onclick, className) { return h("button", { type: "button", className: "button " + (className || ""), text: text, onclick: onclick }); }
   function row(name, value) { return h("div", { className: "row" }, h("span", { text: name }), typeof value === "string" ? h("span", { text: value }) : value); }
@@ -209,162 +178,7 @@
       h("h2", { text: t("bug") }), h("p", { className: "dim", text: t("bugText") }), report);
   }
 
-  // -------------------------------------------------------------------------
-  // Signature pad: dark blue ink on a paper-light box. Points are stored as fractions of the box's width
-  // (x = px / width, y = py / width, y down), the format the Worker draws into the PDF.
-
-  function signaturePad(clearText, tooLongText) {
-    var canvas = h("canvas", { className: "pad-canvas" });
-    var ctx = canvas.getContext("2d");
-    var strokes = [], current = null, count = 0, width = 0, over = false;
-    var hint = h("p", { className: "error", text: tooLongText }); hint.hidden = true;
-    function reset() { strokes = []; current = null; count = 0; over = false; hint.hidden = true; redraw(); }
-    // The limits are 60 strokes and 4000 points; past them the pad stops drawing and says so.
-    function overflow() { over = true; hint.hidden = false; }
-    var el = h("div", null, h("div", { className: "pad" }, canvas, h("div", { className: "pad-line" })), hint,
-      h("div", { className: "pad-tools" }, h("button", { type: "button", className: "link small", text: clearText, onclick: reset })));
-    function ink() { ctx.strokeStyle = ctx.fillStyle = "#14246b"; ctx.lineWidth = 2.2; ctx.lineCap = ctx.lineJoin = "round"; }
-    function redraw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ink();
-      strokes.forEach(function (s) {
-        ctx.beginPath();
-        if (s.length === 1) { ctx.arc(s[0][0] * width, s[0][1] * width, 1.1, 0, 6.2832); ctx.fill(); return; }
-        ctx.moveTo(s[0][0] * width, s[0][1] * width);
-        for (var i = 1; i < s.length; i++) ctx.lineTo(s[i][0] * width, s[i][1] * width);
-        ctx.stroke();
-      });
-    }
-    function size() {
-      var w = canvas.clientWidth;
-      if (!w || w === width) return;
-      var dpr = window.devicePixelRatio || 1;
-      width = w; canvas.width = Math.round(w * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      redraw();
-    }
-    function at(e) {
-      var r = canvas.getBoundingClientRect();
-      return [Math.round((e.clientX - r.left) / r.width * 10000) / 10000, Math.round((e.clientY - r.top) / r.width * 10000) / 10000];
-    }
-    canvas.addEventListener("pointerdown", function (e) {
-      e.preventDefault(); size();
-      if (strokes.length >= 60 || count >= 4000) { overflow(); return; }
-      try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* the stroke still draws */ }
-      current = [at(e)]; strokes.push(current); count++;
-      ink(); ctx.beginPath(); ctx.arc(current[0][0] * width, current[0][1] * width, 1.1, 0, 6.2832); ctx.fill();
-    });
-    canvas.addEventListener("pointermove", function (e) {
-      if (!current) return;
-      if (count >= 4000) { overflow(); return; }
-      var p = at(e), last = current[current.length - 1];
-      if (Math.sqrt(Math.pow((p[0] - last[0]) * width, 2) + Math.pow((p[1] - last[1]) * width, 2)) < 1.5) return;
-      current.push(p); count++;
-      ink(); ctx.beginPath(); ctx.moveTo(last[0] * width, last[1] * width); ctx.lineTo(p[0] * width, p[1] * width); ctx.stroke();
-    });
-    function end() { current = null; }
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", end);
-    window.addEventListener("resize", size);
-    setTimeout(size, 0);
-    setTimeout(size, 300);
-    return {
-      el: el,
-      strokes: function () { return strokes.map(function (s) { return s.slice(); }); },
-      clear: reset,
-      isEmpty: function () { return strokes.length === 0 || count < 8; },
-      tooLong: function () { return over; },
-    };
-  }
-
   function debounce(fn, ms) { var timer; return function () { clearTimeout(timer); timer = setTimeout(fn, ms); }; }
-  function dmy(iso) { return String(iso).split("-").reverse().join("."); }
-  function money(c) { return c.amount + " " + (c.currency === "UAH" ? t("currency") : c.currency); }
-
-  // -------------------------------------------------------------------------
-  // Contracts for the customer: the list, a card, and the signing screen (opened from the bot's link too).
-
-  function renderContracts() {
-    setBack(null);
-    show(h("p", { className: "dim", text: t("loading") }));
-    api("GET", "/app/contracts").then(function (r) {
-      state.contracts = r.contracts;
-      if (!r.contracts.length) { show(h("p", { className: "dim", text: t("contractsEmpty") })); return; }
-      var parts = r.contracts.map(function (c) {
-        return h("button", { type: "button", className: "list-item", onclick: function () { openContract(c.id, false); } },
-          document.createTextNode(t("contractNo") + " " + c.number + " · " + c.beat_name),
-          h("span", { className: c.status === "signed" || c.status === "awaiting" ? "" : "revoked", text: dmy(c.contract_date) + " · " + money(c) + " · " + t("st_" + c.status) }));
-      });
-      show.apply(null, parts);
-    }).catch(function () { show(h("p", { className: "error", text: t("failed") })); });
-  }
-
-  function contractError(e) {
-    if (e.status === 404) return t("notFound");
-    if (e.code === "rate_limited") return t("rateLimited");
-    if (e.code === "already_signed") return t("alreadySigned");
-    if (e.code === "not_signable") return t("notSignable");
-    if (e.field === "signature") return t("sigTooLong");
-    if (e.status === 400) return t("badLink");
-    if (e.status >= 500) return t("serverDown");
-    return t("netFailed");
-  }
-
-  function openContract(id, direct) {
-    setBack(direct ? null : renderContracts);
-    show(h("p", { className: "dim", text: t("loading") }));
-    api("GET", "/app/contracts/" + id).then(function (c) {
-      if (direct && c.status === "awaiting") renderSign(c); else renderClientCard(c);
-    }).catch(function (e) {
-      if (e.message === "expired") return;
-      setBack(direct ? null : renderContracts);
-      show(h("p", { className: "error", text: contractError(e) }), button(t("toContracts"), renderContracts));
-    });
-  }
-
-  function renderClientCard(c) {
-    setBack(renderContracts);
-    var note = h("p", { className: "note" });
-    var send = button(t("sendPdf"), function () {
-      send.disabled = true; note.className = "note"; note.textContent = "";
-      api("POST", "/app/contracts/" + c.id + "/send").then(function () { note.textContent = t("pdfSent"); send.disabled = false; })
-        .catch(function () { note.className = "error"; note.textContent = t("pdfFailed"); send.disabled = false; });
-    });
-    show(h("div", { className: "well" }, h("div", { className: "product-name", text: t("contractNo") + " " + c.number }),
-        h("div", { className: "status" + (c.status === "signed" || c.status === "awaiting" ? "" : " revoked"), text: t("st_" + c.status) })),
-      row(t("beat"), c.beat_name), row(t("dateLabel"), dmy(c.contract_date)), row(t("amount"), money(c)),
-      row(t("licensee"), state.lang === "ru" && c.licensee_ru ? c.licensee_ru : c.licensee),
-      c.status === "awaiting" ? button(t("signAction"), function () { renderSign(c); }, "primary") : null, send, note);
-  }
-
-  function renderSign(c) {
-    setBack(function () { renderClientCard(c); });
-    var pad = signaturePad(t("clear"), t("sigTooLong"));
-    var box = h("input", { type: "checkbox", id: "agree" });
-    var error = h("p", { className: "error" }); error.hidden = true;
-    function fail(text) { haptic("error"); error.textContent = text; error.hidden = false; sign.disabled = false; }
-    var sign = button(t("signAction"), function () {
-      error.hidden = true;
-      if (pad.isEmpty()) { fail(t("needSignature")); return; }
-      if (pad.tooLong()) { fail(t("sigTooLong")); return; }
-      if (!box.checked) { fail(t("needAgree")); return; }
-      sign.disabled = true;
-      api("POST", "/app/contracts/" + c.id + "/sign", { agree: true, signature: pad.strokes() }).then(function () {
-        haptic("success"); c.status = "signed"; setBack(renderContracts);
-        show(h("p", { text: t("signedDone") }), button(t("toContracts"), renderContracts));
-      }).catch(function (e) {
-        if (e.message === "expired") return;
-        if (e.code === "already_signed") { c.status = "signed"; setBack(renderContracts); show(h("p", { text: t("alreadySigned") }), button(t("toContracts"), renderContracts)); return; }
-        fail(contractError(e));
-      });
-    }, "primary");
-    show(h("h2", { text: t("contractNo") + " " + c.number }), row(t("beat"), c.beat_name), row(t("amount"), money(c)),
-      row(t("licensee"), state.lang === "ru" && c.licensee_ru ? c.licensee_ru : c.licensee),
-      h("p", { className: "note", text: t("readFirst") }),
-      h("h2", { text: t("yourSignature") }), pad.el,
-      h("label", { className: "check", for: "agree" }, box, h("span", { text: t("agree").replace("{n}", c.number) })),
-      sign, error);
-  }
 
   // -------------------------------------------------------------------------
   // The owner's panel: Russian only, the owner's own tool. The Worker checks the owner on every call.
@@ -478,21 +292,24 @@
   }
 
   // -------------------------------------------------------------------------
-  // The owner's contracts (Russian only): list, card with actions, the form.
+  // The owner's leases (Russian only): list, card with actions, the form. A lease is signed in Documenso (the owner first, then
+  // the client gets an email), so the card only follows and withdraws it.
 
-  var STATUS_RU = { awaiting: "Ожидает подписи", signed: "Подписан", revoked: "Отозван", cancelled: "Отменён" };
+  var STATUS_RU = { sending: "Отправляется", sent: "На подписи в Documenso", signed: "Подписан", failed: "Ошибка отправки", rejected: "Отклонён клиентом", cancelled: "Отменён" };
+  var STATUS_OK = { sending: true, sent: true, signed: true };
   var FIELD_LABELS = {
-    date: "Дата", beat_name: "Название бита", beat_link: "Ссылка на оригинал", artist_name: "Имя артиста", client_name_ru: "ФИО клиента (рус.)", client_name_ua: "ФИО клиента (укр.)",
+    date: "Дата", beat_name: "Название бита", wav_sha256: "SHA-256 WAV", stems_sha256: "SHA-256 трекаут", artist_name: "Имя артиста", client_name_ru: "ФИО клиента (рус.)", client_name_ua: "ФИО клиента (укр.)",
     citizenship: "Гражданство укр.", citizenship_ru: "Гражданство рус.", client_inn: "РНОКПП / ИНН", client_address_ua: "Адрес (укр.)", client_address_ru: "Адрес (рус.)",
-    client_email: "Email", client_telegram: "Telegram клиента", amount_num: "Сумма", signature: "Подпись", template: "Тип договора", beat_message_id: "Бит из канала",
+    client_email: "Email", client_telegram: "Telegram клиента", amount_num: "Сумма", template: "Тип договора", beat_message_id: "Бит из канала",
   };
   // [key, label, input type, only for the UA + RU template]
   var FORM_FIELDS = [
-    ["date", "Дата", "date"], ["beat_name", "Название бита"], ["beat_link", "Ссылка на оригинал (необязательно)"], ["artist_name", "Имя артиста"],
+    ["date", "Дата", "date"], ["beat_name", "Название бита"],
+    ["wav_sha256", "SHA-256 WAV"], ["stems_sha256", "SHA-256 трекаут"], ["artist_name", "Имя артиста"],
     ["client_name_ru", "ФИО клиента (рус.)", "", true], ["client_name_ua", "ФИО клиента (укр.)"],
     ["citizenship", "Гражданство укр. (напр. «України»)", "", true], ["citizenship_ru", "Гражданство рус. (напр. «Украины»)", "", true],
     ["client_inn", "РНОКПП / ИНН"], ["client_address_ua", "Адрес (укр.)"], ["client_address_ru", "Адрес (рус.)", "", true],
-    ["client_email", "Email", "email"], ["client_telegram", "Telegram клиента"], ["amount_num", "Сумма, грн", "numeric"],
+    ["client_email", "Email (на него придёт договор)", "email"], ["client_telegram", "Telegram клиента"], ["amount_num", "Сумма, грн", "numeric"],
   ];
 
   function kyivToday() {
@@ -500,20 +317,9 @@
     catch (e) { return new Date().toISOString().slice(0, 10); }
   }
 
-  function copyButton(text, node) {
-    return button("Скопировать ссылку", function (e) { copyText(text, node, e, "Скопирована"); });
-  }
-  function shareButton(link) {
-    return button("Отправить клиенту", function () { tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link)); });
-  }
-  function linkBlock(link) {
-    var shown = h("p", { className: "mono", text: link });
-    return h("div", { style: "margin-top:12px" }, shown, copyButton(link, shown), shareButton(link));
-  }
-
   function contractsSection() {
     var found = h("div");
-    var query = h("input", { placeholder: "Номер, бит, клиент или код", autocomplete: "off" });
+    var query = h("input", { placeholder: "Номер, бит, клиент или email", autocomplete: "off" });
     var seq = 0;
     function load() {
       var mine = ++seq;
@@ -524,8 +330,7 @@
         r.contracts.forEach(function (c) {
           found.appendChild(h("button", { type: "button", className: "list-item", onclick: function () { adminContractCard(c.id); } },
             document.createTextNode(c.number + " · " + c.beat_name),
-            h("span", { className: c.status === "signed" || c.status === "awaiting" ? "" : "revoked",
-              text: c.licensee_short + (c.client_username ? " @" + c.client_username : "") + " · " + c.amount + " грн · " + STATUS_RU[c.status] })));
+            h("span", { className: STATUS_OK[c.status] ? "" : "revoked", text: c.client_name + " · " + c.amount + " грн · " + STATUS_RU[c.status] })));
         });
       }).catch(function () { if (mine !== seq) return; found.textContent = ""; found.appendChild(h("p", { className: "error", text: "Договоры не загрузились." })); });
     }
@@ -545,45 +350,32 @@
         out.textContent = "";
         out.appendChild(e && e.code === "auth_expired" ? authExpiredNote() : h("p", { className: bad ? "error" : "note", text: text }));
       }
-      function post(action, body) { return api("POST", "/app/admin/contracts/" + id + "/" + action, body); }
+      function post(action) { return api("POST", "/app/admin/contracts/" + id + "/" + action); }
       var parts = [
         h("div", { className: "well" }, h("div", { className: "product-name", text: "№ " + c.number }),
-          h("div", { className: "status" + (c.status === "signed" || c.status === "awaiting" ? "" : " revoked"), text: STATUS_RU[c.status] })),
-        row("Бит", c.beat_name), row("Дата", dmy(c.contract_date)), row("Клиент", c.licensee_short + (c.client_username ? " @" + c.client_username : "")),
-        row("Сумма", c.amount + " грн"), row("Создан", date(c.created_at)),
+          h("div", { className: "status" + (STATUS_OK[c.status] ? "" : " revoked"), text: STATUS_RU[c.status] })),
+        row("Бит", c.beat_name), row("Клиент", c.client_name), row("Email", c.client_email), row("Сумма", c.amount + " грн"), row("Создан", date(c.created_at)),
       ];
-      if (c.client_signed_at) parts.push(row("Подписал клиент", date(c.client_signed_at)));
-      if (c.revoked_at) parts.push(row(c.status === "cancelled" ? "Отменён" : "Отозван", date(c.revoked_at) + (c.revoke_reason ? ", " + c.revoke_reason : "")));
-      parts.push(h("p", { className: "mono", style: "margin-top:12px", text: c.id }));
-      parts.push(button("Прислать PDF в чат", function () {
-        post("send").then(function () { haptic("success"); say("PDF отправлен в чат."); }).catch(function (e) { haptic("error"); say("Не отправлен.", true, e); });
-      }));
-      if (c.status === "awaiting") {
-        function newLink() {
-          post("link").then(function (l) { haptic("success"); out.textContent = ""; out.appendChild(linkBlock(l.link)); })
-            .catch(function (e) { haptic("error"); say("Ссылку не создать.", true, e); });
-        }
-        parts.push(button("Новая ссылка", function () {
-          if (!c.client_telegram_id) { newLink(); return; }
-          tg.showConfirm("Ссылка сменится, текущий клиент отвяжется.", function (yes) { if (yes) newLink(); });
+      if (c.signed_at) parts.push(row("Подписан", date(c.signed_at)));
+      if (c.error) parts.push(h("p", { className: "error", text: c.error }));
+      if (c.status === "sent") {
+        parts.push(button("Проверить статус", function () {
+          post("refresh").then(function () { haptic("success"); adminContractCard(id); }).catch(function (e) { haptic("error"); say("Не получилось проверить.", true, e); });
         }));
       }
-      if (c.status === "awaiting") {
+      if (c.status === "failed") {
+        parts.push(button("Отправить снова", function () {
+          post("send").then(function () { haptic("success"); adminContractCard(id); }).catch(function (e) { haptic("error"); say("Не отправлен.", true, e); });
+        }));
+      }
+      if (c.status === "sent" || c.status === "failed") {
         parts.push(button("Отменить", function () {
-          tg.showConfirm("Отменить неподписанный договор? Он останется в реестре как отменённый.", function (yes) {
+          tg.showConfirm("Отменить договор? В Documenso он тоже отменится.", function (yes) {
             if (yes) post("cancel").then(function () { haptic("success"); adminContractCard(id); }).catch(function (e) { haptic("error"); say("Не отменён.", true, e); });
           });
         }, "danger"));
       }
-      if (c.status === "awaiting" || c.status === "signed") {
-        var reason = h("input", { placeholder: "Причина отзыва", maxlength: "200", autocomplete: "off", style: "margin-top:12px" });
-        parts.push(reason);
-        parts.push(button("Отозвать", function () {
-          tg.showConfirm("Отозвать договор? Клиент получит уведомление, на странице проверки он станет отозванным.", function (yes) {
-            if (yes) post("revoke", { reason: reason.value }).then(function () { haptic("success"); adminContractCard(id); }).catch(function (e) { haptic("error"); say("Не отозван.", true, e); });
-          });
-        }, "danger"));
-      }
+      parts.push(h("p", { className: "mono", style: "margin-top:12px", text: c.id }));
       parts.push(out);
       show.apply(null, parts);
     }).catch(function () { show(h("p", { className: "error", text: "Не удалось открыть." })); });
@@ -675,14 +467,12 @@
       }).catch(function () {});
     });
 
-    var pad = signaturePad("Очистить", TEXT.ru.sigTooLong);
+    var note = h("p", { className: "note", text: "Подпись в Documenso: сначала вы, потом клиент. Письмо придёт на ваш email." });
     var error = h("p", { className: "error" }); error.hidden = true;
     function fail(text) { haptic("error"); error.textContent = text; error.hidden = false; create.disabled = false; }
-    var create = button("Создать и подписать", function () {
+    var create = button("Отправить на подпись", function () {
       error.hidden = true;
-      if (pad.isEmpty()) { fail("Поставь подпись в поле."); return; }
-      if (pad.tooLong()) { fail(TEXT.ru.sigTooLong); return; }
-      var body = { template: template, signature: pad.strokes(), request_id: requestId };
+      var body = { template: template, request_id: requestId };
       if (beatId !== null) body.beat_message_id = beatId;
       FORM_FIELDS.forEach(function (f) { body[f[0]] = inputs[f[0]].value.trim(); });
       body.amount_num = body.amount_num.replace(/\s/g, "");
@@ -690,47 +480,26 @@
       api("POST", "/app/admin/contracts", body).then(function (r) {
         haptic("success");
         clearDraft(); requestId = newRequestId();
-        var linkArea = h("div");
-        if (r.link) {
-          linkArea.appendChild(h("p", { className: "dim small", style: "margin-top:12px", text: "Ссылка для подписи клиента, одноразовая:" }));
-          linkArea.appendChild(linkBlock(r.link));
-        } else {
-          var again = h("div");
-          again.appendChild(h("p", { className: "note", style: "margin-top:12px", text: "Договор уже был создан. Ссылка не сохраняется — создай новую." }));
-          again.appendChild(button("Новая ссылка", function () {
-            api("POST", "/app/admin/contracts/" + r.id + "/link").then(function (l) {
-              haptic("success"); linkArea.textContent = "";
-              linkArea.appendChild(h("p", { className: "dim small", style: "margin-top:12px", text: "Ссылка для подписи клиента, одноразовая:" }));
-              linkArea.appendChild(linkBlock(l.link));
-            }).catch(function (e2) {
-              haptic("error");
-              if (e2.message === "expired") return;
-              again.appendChild(e2.code === "auth_expired" ? authExpiredNote() : h("p", { className: "error", text: "Ссылку не создать." }));
-            });
-          }));
-          linkArea.appendChild(again);
-        }
-        show(h("h2", { text: "Договор создан" }), row("Номер", r.number), row("Код", r.id), linkArea, button("К договорам", renderPanel));
+        show(h("h2", { text: r.status === "failed" ? "Договор создан, но не отправился" : "Договор отправлен на подпись" }), row("Номер", r.number), row("Клиент", r.client_email),
+          r.status === "failed" ? h("p", { className: "error", text: r.error || "" }) : h("p", { className: "note", text: "Documenso сначала попросит вашу подпись, потом отправит письмо клиенту." }),
+          button("К договорам", renderPanel));
       }).catch(function (e) {
         if (e.message === "expired") return;
         if (e.code === "auth_expired") { haptic("error"); create.disabled = false; error.textContent = ""; error.appendChild(authExpiredNote()); error.hidden = false; return; }
-        fail(e.code === "bad_request" && e.field === "signature" ? TEXT.ru.sigTooLong :
-          e.code === "bad_request" ? "Проверь поле: " + (FIELD_LABELS[e.field] || e.field || "?") + "." : "Не создан. Проверь сеть и повтори.");
+        fail(e.code === "bad_request" ? "Проверь поле: " + (FIELD_LABELS[e.field] || e.field || "?") + "." : "Не отправлен. Проверь сеть и повтори.");
       });
     }, "primary");
-    parts.push(h("h2", { text: "Твоя подпись" }), pad.el, create, error);
+    parts.push(note, create, error);
     show.apply(null, parts);
     setTemplate(template);
-    if (beatId !== null) beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала, его ссылка подставится сама." }));
+    if (beatId !== null) beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала." }));
   }
 
   // -------------------------------------------------------------------------
 
   function renderTabs() {
     tabsEl.textContent = "";
-    var tabs = ["products"];
-    if (state.contracts.length || state.deepSeen) tabs.push("contracts");
-    tabs.push("support");
+    var tabs = ["products", "support"];
     if (state.me && state.me.is_owner) tabs.push("panel");
     tabs.forEach(function (id) {
       tabsEl.appendChild(h("button", { type: "button", role: "tab", "aria-selected": String(state.tab === id), text: t(id), onclick: function () { if (state.expired) return; state.tab = id; render(); } }));
@@ -744,8 +513,7 @@
     if (state.expired) { renderExpired(); return; }
     if (!state.me) return;
     clearDraft();
-    if (state.tab === "contracts") renderContracts();
-    else if (state.tab === "support") renderSupport();
+    if (state.tab === "support") renderSupport();
     else if (state.tab === "panel") renderPanel();
     else renderProducts();
   }
@@ -754,17 +522,7 @@
     return api("GET", "/app/me").then(function (me) {
       state.me = me;
       state.lang = /^(ru|uk|be)/.test(me.language || "") ? "ru" : "en";
-      return api("GET", "/app/contracts").then(function (r) { state.contracts = r.contracts; }, function () { state.contracts = []; });
-    }).then(function () {
-      if (state.deepInvalid) {
-        state.deepInvalid = false; state.tab = "contracts"; renderTabs();
-        show(h("p", { className: "error", text: t("badLink") }), button(t("toContracts"), renderContracts));
-        return;
-      }
-      if (!state.deepLink) { render(); return; }
-      var id = state.deepLink; state.deepLink = null; state.tab = "contracts";
-      renderTabs(); show(h("p", { className: "dim", text: t("loading") }));
-      openContract(id, true);
+      render();
     });
   }
 
