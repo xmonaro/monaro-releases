@@ -12,18 +12,23 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; color-scheme: dark; }
 body {
-  margin: 0; padding: 0 16px calc(32px + env(safe-area-inset-bottom));
+  --top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+  --bottom: max(env(safe-area-inset-bottom), var(--tg-safe-area-inset-bottom, 0px));
+  margin: 0; padding: var(--top) max(16px, var(--tg-safe-area-inset-right, 0px)) calc(32px + var(--bottom)) max(16px, var(--tg-safe-area-inset-left, 0px));
   background: var(--ground); color: var(--ink);
   font: 400 16px/1.5 "Archivo", system-ui, sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased;
 }
+/* one column: 640px for clients, the owner's two panes from 760px (see the end of the file) */
+.head, .tabs, main { max-width: 640px; margin-left: auto; margin-right: auto; }
 .head { display: flex; align-items: center; justify-content: space-between; height: 56px; }
 .wordmark { font-weight: 600; font-stretch: 125%; letter-spacing: .02em; font-size: 16px; }
-.lang { background: none; border: 0; color: var(--muted); padding: 12px 0 12px 16px; cursor: pointer; font: 500 13px "Archivo", sans-serif; letter-spacing: .06em; }
+.tools { display: flex; }
+.lang { background: none; border: 0; color: var(--muted); min-height: 48px; padding: 14px 0 14px 20px; cursor: pointer; font: 500 13px "Archivo", sans-serif; letter-spacing: .06em; }
 .engraved { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 
 /* tabs as on the site account: muted labels, the current one in ink over a violet line */
-.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
-.tabs button { background: none; border: 0; padding: 12px 0; color: var(--muted); cursor: pointer; font: 400 15px "Archivo", sans-serif; white-space: nowrap; }
+.tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+.tabs button { background: none; border: 0; min-height: 48px; padding: 14px 0; color: var(--muted); cursor: pointer; font: 400 15px "Archivo", sans-serif; white-space: nowrap; }
 .tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -1px 0 var(--violet); }
 
 main { padding-top: 24px; }
@@ -37,7 +42,7 @@ p { margin: 0 0 12px; }
 .well { background: var(--ground-2); color: var(--ink); padding: 16px; border-top: 1px solid var(--violet); }
 .product-name { font-weight: 650; font-stretch: 125%; letter-spacing: .04em; text-transform: uppercase; font-size: 15px; }
 .status { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 14px; }
-.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(155,92,255,.7); }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .status.revoked::before { background: var(--danger); box-shadow: none; }
 
 .row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule-soft); align-items: baseline; }
@@ -47,7 +52,7 @@ p { margin: 0 0 12px; }
 
 /* buttons as on the site: square, the main one near-white, the others outlined */
 .button {
-  display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 12px 16px; text-align: center;
+  display: block; width: 100%; min-height: 52px; margin-top: 12px; padding: 12px 16px; text-align: center;
   background: none; color: var(--ink); border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--rule);
   font: 600 15px "Archivo", sans-serif; cursor: pointer;
 }
@@ -63,7 +68,7 @@ p { margin: 0 0 12px; }
 /* fields: underline only, the line turns violet on focus */
 label { display: block; margin: 20px 0 4px; color: var(--muted); font-size: 14px; }
 input {
-  width: 100%; min-height: 44px; padding: 8px 2px; font: 16px "Archivo", sans-serif;
+  width: 100%; min-height: 48px; padding: 10px 2px; font: 16px "Archivo", sans-serif;
   background: none; color: var(--ink); border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; outline: 0;
 }
 input:focus { border-bottom-color: var(--violet); }
@@ -72,8 +77,42 @@ input::placeholder { color: var(--faint); }
 .key { display: block; margin: 8px 0 12px; font: 500 17px "Archivo", sans-serif; letter-spacing: .06em; user-select: all; -webkit-user-select: all; }
 .note { margin-top: 12px; font-size: 14px; color: var(--muted); }
 .error { margin-top: 12px; font-size: 14px; color: var(--danger); }
-.list-item { display: block; width: 100%; padding: 14px 0; background: none; border: 0; border-bottom: 1px solid var(--rule-soft); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.list-item { display: block; width: 100%; min-height: 56px; padding: 15px 0; background: none; border: 0; border-bottom: 1px solid var(--rule-soft); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .list-item span { display: block; color: var(--muted); font-size: 14px; font-weight: 400; overflow-wrap: anywhere; }
 .list-item .revoked { color: var(--danger); }
 .mono { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
+/* the owner: counters, filters, the contract steps */
+.tabs .n { margin-left: 6px; color: var(--violet-ink); font-weight: 600; font-size: 13px; }
+.todo { display: flex; justify-content: space-between; align-items: baseline; width: 100%; min-height: 56px; padding: 15px 0; background: none; border: 0; border-bottom: 1px solid var(--rule-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.todo .count { color: var(--faint); font-variant-numeric: tabular-nums; }
+.todo .count.hot { color: var(--violet-ink); font-weight: 650; }
+.filters { display: flex; gap: 20px; margin: 4px 0 8px; overflow-x: auto; scrollbar-width: none; }
+.filters button { background: none; border: 0; min-height: 48px; padding: 12px 0; color: var(--muted); font: 400 15px "Archivo", sans-serif; white-space: nowrap; cursor: pointer; }
+.filters button[aria-pressed="true"] { color: var(--ink); box-shadow: inset 0 -1px 0 var(--violet); }
+.steps { display: flex; gap: 6px; margin: 4px 0 10px; }
+.steps i { flex: 1; height: 2px; background: var(--rule); }
+.steps i.on { background: var(--violet); }
+.list-item.on, .list-item:focus-visible { background: var(--ground-2); box-shadow: inset 1px 0 0 var(--violet); padding-left: 12px; outline: 0; }
+.split .button.inline-main:first-child { margin-top: 0; }
+input:focus-visible, button:focus-visible { outline: 0; }
+.button:focus-visible, .link:focus-visible, .tabs button:focus-visible, .filters button:focus-visible, .todo:focus-visible { box-shadow: inset 0 0 0 1px var(--violet); }
+[hidden] { display: none !important; }
+
+/* Telegram's MainButton takes the bottom of a phone: the in-page copy of the action hides, the page leaves room */
+body.mainbtn .inline-main { display: none; }
+body.mainbtn { padding-bottom: calc(96px + var(--bottom)); }
+
+/* two panes: the list on the left, the detail on the right */
+body.owner .head, body.owner .tabs, body.owner main { max-width: 1096px; }
+body.owner main > :not(.split) { max-width: 640px; }
+@media (max-width: 759px) {
+  .split.detail .pane-list { display: none; }
+  .split:not(.detail) .pane-detail { display: none; }
+}
+@media (min-width: 760px) {
+  .split { display: grid; grid-template-columns: 360px minmax(0, 640px); column-gap: 48px; align-items: start; }
+  .pane-list { position: sticky; top: 8px; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+  .pane-detail:empty { border-left: 1px solid var(--rule-soft); min-height: 160px; }
+  body.full main { padding-top: 32px; }
+}
