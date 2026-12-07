@@ -1,7 +1,14 @@
 # monarolab.com (Cloudflare Pages only; GitHub Pages ignores this file). The MONARO LAB landing
 # (Web/landing) is served at the root; /surface is printed in the Tribute product message, which
 # cannot be edited: it must keep working for good.
-/surface  /products/surface/  302
+/surface  /plugins/surface/  301
+# the old Surface release pages (removed 2026-12-07); /products/surface/version.json stays for the update check
+/products/surface  /plugins/surface/  301
+/products/surface/  /plugins/surface/  301
+/products/surface/index.html  /plugins/surface/  301
+/products/surface/Surface-Manual.pdf  /plugins/surface/Surface-Manual.pdf  301
+/products/surface-beta  /plugins/surface/  301
+/products/surface-beta/*  /plugins/surface/  301
 /uk /ua/ 301
 /uk/* /ua/:splat 301
 /about /portfolio/ 301

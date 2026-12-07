@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "url": "https://xmonaro.github.io/monaro-releases/products/surface/",
+  "url": "https://monarolab.com/plugins/surface/",
   "notes": "Surface 1.0, the first release: six factory presets; loading a preset keeps the window size",
-  "changelogUrl": "https://xmonaro.github.io/monaro-releases/products/surface/",
+  "changelogUrl": "https://monarolab.com/plugins/surface/",
   "downloadMac": "https://github.com/xmonaro/monaro-releases/releases/download/surface-1.0.0/Surface_Installer.pkg",
   "downloadWindows": "https://github.com/xmonaro/monaro-releases/releases/download/surface-1.0.0/Surface_Installer.exe"
 }

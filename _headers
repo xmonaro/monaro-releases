@@ -1,5 +1,5 @@
 # Security headers for monarolab.com (Cloudflare Pages only; GitHub Pages ignores this file).
-# Served from this origin, except the license Worker (verify, beats, account) and Cloudflare Web Analytics,
+# Served from this origin, except the license Worker (verify, beats, account, newsletter form: api.monarolab.com) and Cloudflare Web Analytics,
 # which assets/consent.js loads only after the visitor allows statistics. Inline styles are
 # allowed (style attributes in the pages); inline scripts are not.
 /*
@@ -9,7 +9,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://license.monaro.workers.dev; media-src 'self' https://license.monaro.workers.dev; font-src 'self'; connect-src 'self' https://license.monaro.workers.dev https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://license.monaro.workers.dev; media-src 'self' https://license.monaro.workers.dev; font-src 'self'; connect-src 'self' https://license.monaro.workers.dev https://api.monarolab.com https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
   Speculation-Rules: "/speculation-rules.json"
 
 # The Telegram Mini App: Telegram's script, the license Worker, and framing by Telegram's web client.
@@ -31,6 +31,18 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.paddle.com https://*.paddle.com; style-src 'self' 'unsafe-inline' https://*.paddle.com; img-src 'self' data: https:; font-src 'self' https://*.paddle.com; media-src 'self'; frame-src https://*.paddle.com; connect-src 'self' https://*.paddle.com https://license.monaro.workers.dev https://api.monarolab.com https://habuhrncecutvdhshqme.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self' https://*.paddle.com; frame-ancestors 'none'; upgrade-insecure-requests
 
+
+# The beat list (all three languages): like the general rule plus supabase-js (self-hosted) for the exclusive offer form:
+# Supabase Auth for the session, the Worker (api.monarolab.com) for the offer. Covers and previews come from the license Worker.
+/beats/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://license.monaro.workers.dev; media-src 'self' https://license.monaro.workers.dev; font-src 'self'; connect-src 'self' https://license.monaro.workers.dev https://api.monarolab.com https://habuhrncecutvdhshqme.supabase.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+/en/beats/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://license.monaro.workers.dev; media-src 'self' https://license.monaro.workers.dev; font-src 'self'; connect-src 'self' https://license.monaro.workers.dev https://api.monarolab.com https://habuhrncecutvdhshqme.supabase.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+/ua/beats/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://license.monaro.workers.dev; media-src 'self' https://license.monaro.workers.dev; font-src 'self'; connect-src 'self' https://license.monaro.workers.dev https://api.monarolab.com https://habuhrncecutvdhshqme.supabase.co https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 
 # Account pages (all three languages): supabase-js (pinned, SRI, self-hosted in assets/vendor), Supabase Auth and the Worker
 # (also the cover pictures of bought beats).
