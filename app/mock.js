@@ -17,7 +17,13 @@
     { id: "22222222-2222-4222-8222-222222222203", product: "Surface", customer_name: "Anna Shevchuk", email: "anna@example.com", status: "active", activations: 0, max_machines: 1, created_at: now - 5 * day },
   ];
   var orders = [{ purchase_id: "48211", purchase_no: 48211, amount: 49, currency: "USD", telegram_id: null, telegram_username: null, created_at: now - 2 * day }];
-  var beats = [{ message_id: 501, name: "Night Drive", bpm: 142, musical_key: "Fm" }, { message_id: 502, name: "Night Shift", bpm: 128, musical_key: "Am" }];
+  var P = function (w, st, ex) { return { wav: w ? { usd: w, eur: w } : null, stems: st ? { usd: st, eur: st } : null, exclusive: ex ? { usd: ex, eur: ex } : null }; };
+  var beats = [
+    { message_id: 501, name: "Night Drive", bpm: 142, musical_key: "Fm", posted_at: now - 2 * day, hidden: false, is_beat: true, sold_at: null, collab: null, prices: P(2999, 5999, 29900), exclusive_hold_until: now + 3 * 3600, stems: null, wav: null },
+    { message_id: 502, name: "Night Shift", bpm: 128, musical_key: "Am", posted_at: now - 5 * day, hidden: false, is_beat: true, sold_at: null, collab: "QUANTLAY", prices: P(2999, 5999, 24900), exclusive_hold_until: null, stems: null, wav: null },
+    { message_id: 503, name: "Glass Room", bpm: 90, musical_key: "C♯m", posted_at: now - 9 * day, hidden: true, is_beat: true, sold_at: null, collab: null, prices: P(2999, null, null), exclusive_hold_until: null, stems: null, wav: null },
+    { message_id: 504, name: "Neon Sleep", bpm: 150, musical_key: "Gm", posted_at: now - 30 * day, hidden: false, is_beat: true, sold_at: now - 20 * day, collab: null, prices: P(2999, 5999, 39900), exclusive_hold_until: null, stems: null, wav: null },
+  ];
   var fullscreen = false, handlers = {}, bar;
   function emit(name) { (handlers[name] || []).forEach(function (f) { f(); }); }
   var main = { isVisible: false, onClickFn: null, setParams: function (p) { Object.keys(p).forEach(function (k) { if (k === "is_visible") main.isVisible = p[k]; if (k === "text") main.text = p[k]; if (k === "is_active") main.active = p[k]; }); main.paint(); },
@@ -53,6 +59,23 @@
     if (p === "/app/admin/licenses" && method === "GET") return reply({ licenses: licenses.filter(has) });
     if (p === "/app/admin/orders") return reply({ orders: orders });
     if (p === "/app/admin/beats") return reply({ beats: beats.filter(has) });
+    if (p === "/app/admin/beats/list") {
+      var show = u.searchParams.get("show") || "visible";
+      var shown = beats.filter(function (b) { return has(b.name) && (show === "all" || (show === "visible" ? !b.hidden && !b.sold_at : show === "hidden" ? b.hidden && !b.sold_at : !!b.sold_at)); });
+      return reply({ beats: shown, total: shown.length, now: Math.floor(Date.now() / 1000), hold_max_until: Math.floor(Date.now() / 1000) + 7 * 24 * 3600 });
+    }
+    var beatPost = p.match(/^\/app\/admin\/beats\/(\d+)(\/hold)?$/);
+    if (beatPost && method === "POST") {
+      var beat = beats.filter(function (b) { return String(b.message_id) === beatPost[1]; })[0], body = JSON.parse(init.body || "{}"), t = Math.floor(Date.now() / 1000);
+      if (!beat) return reply({ error: "not_found" }, 404);
+      if (beatPost[2]) {
+        if (body.until !== null && (typeof body.until !== "number" || body.until <= t || body.until > t + 7 * 24 * 3600)) return reply({ error: "bad_request" }, 400);
+        beat.exclusive_hold_until = body.until;
+        return reply({ ok: true, exclusive_hold_until: body.until });
+      }
+      if (typeof body.hidden === "boolean") beat.hidden = body.hidden;
+      return reply({ ok: true });
+    }
     if (p === "/app/admin/name-ua") return reply({ ua: "Петров Іван Іванович", transcribed: ["Іванович"] });
     return reply({ ok: true });
   };

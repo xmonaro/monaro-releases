@@ -1,4 +1,4 @@
-// The cabinet in Telegram: a customer's licenses and support; the owner also gets Сегодня, Договоры, Лицензии.
+// The cabinet in Telegram: a customer's licenses and support; the owner also gets Сегодня, Биты, Договоры, Лицензии.
 // Everything shown comes from the Worker (worker/src/app.ts), which checks Telegram's signature on the
 // launch data with each request. Text goes into the page only through textContent.
 (function () {
@@ -12,7 +12,7 @@
 
   var TEXT = {
     ru: {
-      products: "Продукты", support: "Поддержка", today: "Сегодня", contracts: "Договоры", licenses: "Лицензии", loading: "Загрузка…", failed: "Не удалось загрузить. Закройте и откройте приложение ещё раз.", onlyTelegram: "Приложение открывается из бота в Telegram.",
+      products: "Продукты", support: "Поддержка", beats: "Биты", today: "Сегодня", contracts: "Договоры", licenses: "Лицензии", loading: "Загрузка…", failed: "Не удалось загрузить. Закройте и откройте приложение ещё раз.", onlyTelegram: "Приложение открывается из бота в Telegram.",
       active: "Лицензия активна, навсегда", revoked: "Лицензия отозвана", licensedTo: "Лицензия на имя", change: "Изменить", computers: "Компьютеры", none: "Не активирована", since: "Куплена", installer: "Установщик и руководство",
       installNote: "Если система блокирует установщик. macOS: Системные настройки > Конфиденциальность и безопасность > «Всё равно открыть». Windows: в окне SmartScreen «Подробнее» > «Выполнить в любом случае».",
       keyNote: "Ключ показывается один раз, в сообщении о покупке в чате с ботом. Если ключ потерян, напишите в поддержку.",
@@ -21,7 +21,7 @@
       questions: "Вопросы по покупке, ключу или активации", write: "Написать в поддержку", bug: "Что-то работает неправильно", bugText: "Бот попросит описание в чате. Туда же можно приложить скриншот, видео или аудио.", report: "Сообщить об ошибке", reportFailed: "Сначала нажмите Start в чате с ботом.",
     },
     en: {
-      products: "Products", support: "Support", today: "Today", contracts: "Contracts", licenses: "Licenses", loading: "Loading…", failed: "Could not load. Close your account and open it again.", onlyTelegram: "Your account opens from the bot in Telegram.",
+      products: "Products", support: "Support", beats: "Beats", today: "Today", contracts: "Contracts", licenses: "Licenses", loading: "Loading…", failed: "Could not load. Close your account and open it again.", onlyTelegram: "Your account opens from the bot in Telegram.",
       active: "License active, for life", revoked: "License revoked", licensedTo: "Licensed to", change: "Change", computers: "Computers", none: "Not activated", since: "Purchased", installer: "Installer and manual",
       installNote: "If the system blocks the installer. macOS: System Settings > Privacy & Security > Open Anyway. Windows: in the SmartScreen window, More info > Run anyway.",
       keyNote: "The key is shown only once, in your purchase message in the chat with the bot. Lost it? Write to support.",
@@ -52,6 +52,13 @@
   }
   function button(text, onclick, className) { return h("button", { type: "button", className: "button " + (className || ""), text: text, onclick: onclick }); }
   function row(name, value) { return h("div", { className: "row" }, h("span", { text: name }), typeof value === "string" ? h("span", { text: value }) : value); }
+  // A section: title (and one short line) on the left, everything else on the right (DESIGN_RULES 2). Stacked on a phone.
+  function sec(left, right) {
+    var l = h("div", { className: "sec-l" }), r = h("div", { className: "sec-r" });
+    left.forEach(function (n) { if (n) l.appendChild(n); });
+    right.forEach(function (n) { if (n) r.appendChild(n); });
+    return h("section", { className: "sec" }, l, r);
+  }
   function date(seconds) { return new Date(seconds * 1000).toLocaleDateString(state.lang === "ru" ? "ru-RU" : "en-GB", { year: "numeric", month: "short", day: "numeric" }); }
   function haptic(kind) { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred(kind); }
 
@@ -114,22 +121,18 @@
     var me = state.me;
     if (!me.licenses.length) return renderEmpty();
     var parts = [];
-    me.licenses.forEach(function (l, i) {
+    me.licenses.forEach(function (l) {
       var machines = l.machines.length ? l.machines.map(function (m) { return m.label || "?"; }).join(", ") + " (" + l.machines.length + "/" + l.max_machines + ")" : t("none") + " (0/" + l.max_machines + ")";
       var name = h("button", { type: "button", className: "link", text: l.customer_name, onclick: function () { renderName(l); } });
-      if (i) parts.push(h("div", { style: "height:32px" }));
-      parts.push(h("div", { className: "well" },
-        h("div", { className: "product-name", text: l.product_name }),
-        h("div", { className: "status" + (l.status === "active" ? "" : " revoked"), text: t(l.status === "active" ? "active" : "revoked") })));
-      parts.push(row(t("licensedTo"), name));
-      parts.push(row(t("computers"), machines));
-      parts.push(row(t("since"), date(l.created_at)));
+      var right = [row(t("licensedTo"), name), row(t("computers"), machines), row(t("since"), date(l.created_at))];
       if (l.download) {
-        parts.push(button(t("installer"), function () { open(l.download); }));
-        parts.push(h("p", { className: "note", text: t("installNote") }));
+        right.push(button(t("installer"), function () { open(l.download); }));
+        right.push(h("p", { className: "note", text: t("installNote") }));
       }
+      parts.push(sec([h("div", { className: "product-name", text: l.product_name }),
+        h("div", { className: "status" + (l.status === "active" ? "" : " revoked"), text: t(l.status === "active" ? "active" : "revoked") })], right));
     });
-    parts.push(h("p", { className: "note", text: t("keyNote") }));
+    parts.push(sec([], [h("p", { className: "note", text: t("keyNote") })]));
     show.apply(null, parts);
   }
 
@@ -143,9 +146,7 @@
       });
     });
     var buys = state.me.buy.map(function (b) { return button(t("buy") + ": " + b.name, function () { open(b.url); }, "primary"); });
-    show.apply(null, [h("p", { text: t("empty") })].concat(buys, [
-      h("h2", { text: t("haveKey") }), h("label", { for: "key", text: t("keyLabel") }), input, add, error,
-    ]));
+    show(sec([h("p", { text: t("empty") })], buys), sec([h("h2", { text: t("haveKey") })], [h("label", { for: "key", text: t("keyLabel") }), input, add, error]));
   }
 
   function renderName(l) {
@@ -158,7 +159,7 @@
         haptic("error"); error.hidden = false; save.disabled = false;
       });
     }, "primary");
-    show(h("h2", { text: l.product_name }), h("label", { for: "name", text: t("nameLabel") }), input, h("p", { className: "note", text: t("nameNote") }), save, error);
+    show(sec([h("h2", { text: l.product_name })], [h("label", { for: "name", text: t("nameLabel") }), input, h("p", { className: "note", text: t("nameNote") }), save, error]));
   }
 
   // -------------------------------------------------------------------------
@@ -174,14 +175,14 @@
         error.hidden = false; report.disabled = false;
       }).catch(function () { error.hidden = false; report.disabled = false; });
     });
-    show(h("h2", { text: t("questions") }), button(t("write"), function () { open(supportUrl()); }),
-      h("h2", { text: t("bug") }), h("p", { className: "dim", text: t("bugText") }), report);
+    show(sec([h("h2", { text: t("questions") })], [button(t("write"), function () { open(supportUrl()); })]),
+      sec([h("h2", { text: t("bug") }), h("p", { className: "dim small", text: t("bugText") })], [report, error]));
   }
 
   function debounce(fn, ms) { var timer; return function () { clearTimeout(timer); timer = setTimeout(fn, ms); }; }
   // -------------------------------------------------------------------------
   // The owner's side: Russian only, the owner's own tool. The Worker checks the owner on every call.
-  // Tabs Сегодня · Договоры · Лицензии. The two list tabs are cached "screens" (list + detail pane): switching tabs or
+  // Tabs Сегодня · Биты · Договоры · Лицензии. The list tabs are cached "screens" (list + detail pane): switching tabs or
   // coming Back keeps the search, the filter, the scroll and an open contract draft. From 760 px list and detail sit side by side.
 
   var OFFERS_TAB = false; // stage C: the «Офферы» tab goes between Сегодня and Договоры once the Worker has the routes
@@ -233,10 +234,10 @@
   }
 
   // A list pane and a detail pane. On a phone one of them is shown (class `detail`), on a wide window both.
-  function split() {
+  function split(hint) {
     var s = { scroll: 0, listScroll: 0, back: null, action: null, newAction: null, dirty: false };
     s.list = h("div", { className: "pane-list" });
-    s.detail = h("div", { className: "pane-detail" });
+    s.detail = h("div", { className: "pane-detail", "data-empty": hint });
     s.root = h("div", { className: "split" }, s.list, s.detail);
     s.isOpen = function () { return s.root.classList.contains("detail"); };
     s.mark = function (id) {
@@ -302,16 +303,18 @@
         var bad = contracts.filter(function (c) { return c.status === "failed" || c.status === "rejected"; }).length;
         if (r[0]) { state.counts = { contracts: sign + bad }; renderTabs(); }
         box.textContent = "";
-        if (failed) { boxError(box, "Часть данных не загрузилась.", go); }
-        if (!failed && !sign && !bad && !orders.length) box.appendChild(h("p", { className: "dim", text: "Всё сделано." }));
+        var left = h("div"), right = h("div");
+        box.appendChild(h("div", { className: "cols" }, left, right));
+        if (failed) { var warn = h("div"); boxError(warn, "Часть данных не загрузилась.", go); left.appendChild(warn); }
+        if (!failed && !sign && !bad && !orders.length) left.appendChild(h("p", { className: "dim", text: "Всё сделано." }));
         if (r[0]) {
-          box.appendChild(todo("Договоры на подписи", sign, function () { goContracts("sent"); }));
-          box.appendChild(todo("Ошибка отправки или отказ", bad, function () { goContracts("failed"); }));
+          left.appendChild(todo("Договоры на подписи", sign, function () { goContracts("sent"); }));
+          left.appendChild(todo("Ошибка отправки или отказ", bad, function () { goContracts("failed"); }));
         }
-        if (r[1]) box.appendChild(todo("Заказы без ключа", orders.length, function () { state.tab = "licenses"; render(); }));
+        if (r[1]) left.appendChild(todo("Заказы без ключа", orders.length, function () { state.tab = "licenses"; render(); }));
         if (r[0] && contracts.length) {
-          box.appendChild(h("h2", { text: "Недавнее" }));
-          contracts.slice(0, 5).forEach(function (c) { box.appendChild(contractRow(c, function () { goContracts("all", c.id); })); });
+          right.appendChild(h("h2", { text: "Недавнее" }));
+          contracts.slice(0, 5).forEach(function (c) { right.appendChild(contractRow(c, function () { goContracts("all", c.id); })); });
         }
       });
     }
@@ -346,7 +349,7 @@
 
   function contractsScreen() {
     if (screens.contracts) return screens.contracts;
-    var s = split(); screens.contracts = s;
+    var s = split("Выберите договор"); screens.contracts = s;
     var items = [], filter = "all", loaded = false, seq = 0;
     var query = h("input", { placeholder: "Номер, бит, клиент или email", autocomplete: "off", "data-search": "1", "aria-label": "Поиск договоров" });
     var box = h("div"), filters = h("div", { className: "filters" });
@@ -628,11 +631,207 @@
     if (beatId !== null) beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала." }));
   }
 
+  // ---- Биты: the owner's list of beats with status and hold; the hold (бронь) is set until a day and a time in Kyiv.
+  // The Worker accepts a hold up to `hold_max_until` (set by the server) and takes the time as unix seconds.
+
+  var KYIV = "Europe/Kyiv";
+  try { new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV }); } catch (e) { KYIV = "Europe/Kiev"; }
+  var clockShift = 0; // the Worker's clock minus this device's, in seconds
+  function serverNow() { return Math.floor(Date.now() / 1000) + clockShift; }
+  function kyivParts(sec) {
+    var p = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: KYIV, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(sec * 1000)).forEach(function (x) { p[x.type] = x.value; });
+    return p;
+  }
+  function kyivFields(sec) { var p = kyivParts(sec); return { date: p.year + "-" + p.month + "-" + p.day, time: p.hour + ":" + p.minute }; }
+  // Kyiv wall clock ("2026-12-12", "18:00") to unix seconds; null for an empty or broken field.
+  function kyivToUnix(day, time) {
+    var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day || ""), t = /^(\d{2}):(\d{2})$/.exec(time || "");
+    if (!d || !t) return null;
+    var wall = Date.UTC(+d[1], +d[2] - 1, +d[3], +t[1], +t[2]) / 1000;
+    function offset(sec) { var p = kyivParts(sec); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 1000 - Math.floor(sec / 60) * 60; }
+    return wall - offset(wall - offset(wall - 3 * 3600));
+  }
+  // "до 12 декабря, 18:00"
+  function holdText(sec) {
+    var at = new Date(sec * 1000);
+    return "до " + new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV, day: "numeric", month: "long" }).format(at) + ", " + new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+  }
+  function usd(cents) { return "$" + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)); }
+  function priceLine(b) {
+    var p = b.prices, out = [];
+    if (p.wav) out.push("WAV " + usd(p.wav.usd));
+    if (p.stems) out.push("Unlimited " + usd(p.stems.usd));
+    if (p.exclusive) out.push("Эксклюзив " + usd(p.exclusive.usd));
+    return out.join(" · ");
+  }
+  function holdOn(b) { return (b.exclusive_hold_until || 0) > serverNow(); }
+  // the one status of a beat: [text, is it live]
+  function beatStatus(b) {
+    if (b.sold_at) return ["Продан", false];
+    if (b.is_beat === false) return ["Не бит", false];
+    if (b.hidden) return ["Скрыт", false];
+    if (holdOn(b)) return ["Бронь " + holdText(b.exclusive_hold_until), true];
+    return ["В продаже", false];
+  }
+  var BEAT_FILTERS = [["visible", "В продаже"], ["hidden", "Скрыты"], ["sold", "Проданы"], ["all", "Все"]];
+
+  function beatRow(b, onclick) {
+    var st = beatStatus(b), meta = [b.bpm ? b.bpm + " BPM" : "", b.musical_key || ""].filter(Boolean).join(" ");
+    var line = h("span", { text: [meta, priceLine(b)].filter(Boolean).join(" · ") || "без цены" });
+    var status = h("span", { className: st[1] ? "live" : "", text: st[0] });
+    return h("button", { type: "button", className: "list-item", "data-id": String(b.message_id), onclick: onclick }, document.createTextNode(b.name), line, status);
+  }
+
+  function beatsScreen() {
+    if (screens.beats) return screens.beats;
+    var s = split("Выберите бит"); screens.beats = s;
+    var items = [], total = 0, show = "visible", loaded = false, seq = 0, holdMax = 0;
+    var query = h("input", { placeholder: "Название бита", autocomplete: "off", "data-search": "1", "aria-label": "Поиск битов" });
+    var box = h("div"), filters = h("div", { className: "filters" }), more = h("div");
+    s.holdMax = function () { return holdMax; };
+
+    function paintFilters() {
+      filters.textContent = "";
+      BEAT_FILTERS.forEach(function (f) { filters.appendChild(h("button", { type: "button", "aria-pressed": String(show === f[0]), text: f[1], onclick: function () { s.setShow(f[0]); } })); });
+    }
+    function paint() {
+      more.textContent = "";
+      if (!items.length) { boxEmpty(box, query.value || show !== "visible" ? "Ничего не найдено." : "Битов пока нет."); return; }
+      box.textContent = "";
+      items.forEach(function (b) { var row = beatRow(b, function () { openBeat(s, b.message_id); }); if (s.selected === String(b.message_id)) row.classList.add("on"); box.appendChild(row); });
+      if (items.length < total) more.appendChild(button("Ещё", function () { s.load(true); }));
+    }
+    s.item = function (id) { return items.filter(function (b) { return b.message_id === id; })[0] || null; };
+    s.paint = paint;
+    s.setShow = function (f) { show = f; paintFilters(); loaded = false; s.load(); };
+    s.load = function (append) {
+      var mine = ++seq, offset = append ? items.length : 0;
+      if (!loaded) boxLoading(box);
+      api("GET", "/app/admin/beats/list?show=" + show + "&offset=" + offset + "&q=" + encodeURIComponent(query.value)).then(function (r) {
+        if (mine !== seq) return;
+        clockShift = r.now - Math.floor(Date.now() / 1000); holdMax = r.hold_max_until; total = r.total;
+        items = append ? items.concat(r.beats) : r.beats; loaded = true; paint();
+      }).catch(function (e) { if (mine === seq && e.message !== "expired" && !loaded) boxError(box, "Биты не загрузились.", function () { s.load(); }); });
+    };
+    s.refresh = function () { s.load(); };
+    query.addEventListener("input", debounce(function () { loaded = false; s.load(); }, 300));
+    paintFilters();
+    s.list.appendChild(query); s.list.appendChild(filters); s.list.appendChild(box); s.list.appendChild(more);
+    s.load();
+    return s;
+  }
+
+  function openBeat(s, id) {
+    var b = s.item(id);
+    if (!b) return;
+    var mine = s.cardSeq = (s.cardSeq || 0) + 1;
+    s.open(String(id), []);
+    var status = h("div", { className: "status" }), out = h("div");
+    function say(text, bad, e) {
+      out.textContent = "";
+      out.appendChild(e && e.code === "auth_expired" ? authExpiredNote() : h("p", { className: bad ? "error" : "note", text: text }));
+    }
+    var holdBox = h("div");
+    var parts = [
+      h("div", { className: "well" }, h("div", { className: "product-name", text: b.name }), status),
+      row("BPM", b.bpm ? String(b.bpm) : "—"), row("Тональность", b.musical_key || "—"),
+    ];
+    if (b.collab) parts.push(row("Соавтор", b.collab));
+    ["wav", "stems", "exclusive"].forEach(function (k, i) { parts.push(row(["WAV", "Unlimited", "Эксклюзив"][i], b.prices[k] ? usd(b.prices[k].usd) : "не продаётся")); });
+    if (b.posted_at) parts.push(row("Выложен", date(b.posted_at)));
+    parts.push(holdBox);
+
+    function repaint() {
+      var cur = s.item(id), st = beatStatus(b);
+      if (cur && cur !== b) { cur.exclusive_hold_until = b.exclusive_hold_until; cur.hidden = b.hidden; }
+      status.textContent = st[0]; status.classList.toggle("revoked", !!(b.hidden && !b.sold_at));
+      s.paint(); s.mark(String(id));
+    }
+    function post(path, body) { return api("POST", "/app/admin/beats/" + id + path, body); }
+
+    // the hold
+    function paintHold() {
+      holdBox.textContent = "";
+      if (b.is_beat === false || b.sold_at) { s.setAction(null); return; }
+      var on = holdOn(b);
+      var fields = kyivFields(on ? b.exclusive_hold_until : serverNow() + 2 * 3600);
+      var day = h("input", { type: "date", id: "hold-day", value: fields.date, min: kyivFields(serverNow()).date, max: kyivFields(s.holdMax()).date });
+      var time = h("input", { type: "time", id: "hold-time", value: fields.time, step: "60" });
+      var problem = h("p", { className: "error" }); problem.hidden = true;
+      var set = action("Поставить бронь", function () { apply(); });
+      var presets = h("div", { className: "filters presets" });
+      [1, 2, 4, 8].forEach(function (hours) {
+        presets.appendChild(h("button", { type: "button", text: "+" + hours + " ч", onclick: function () {
+          var f = kyivFields(Math.min(serverNow() + hours * 3600, s.holdMax() - 30)); day.value = f.date; time.value = f.time; check();
+        } }));
+      });
+      function chosen() { return kyivToUnix(day.value, time.value); }
+      function check() {
+        var at = chosen(), text = "", ok = false;
+        if (at === null) text = "Выберите день и время.";
+        else if (at <= serverNow()) text = "Это время уже прошло.";
+        else if (at > s.holdMax()) text = "Дальше всего можно " + holdText(s.holdMax()) + ".";
+        else ok = true;
+        problem.textContent = text; problem.hidden = ok || !text;
+        set.update({ text: ok ? "Бронь " + holdText(at) : "Поставить бронь", active: ok });
+      }
+      function apply() {
+        var at = chosen();
+        if (at === null) return;
+        set.update({ active: false, progress: true });
+        post("/hold", { until: at }).then(function (r) {
+          haptic("success"); b.exclusive_hold_until = r.exclusive_hold_until; paintHold(); repaint();
+        }).catch(function (e) {
+          haptic("error"); set.update({ progress: false }); check();
+          if (e.message === "expired") return;
+          say(e.code === "bad_request" ? "Сервер не принял это время. Выберите другое." : e.code === "not_found" ? "Бит не найден." : "Не получилось. Проверьте сеть и повторите.", true, e);
+        });
+      }
+      day.addEventListener("input", check); time.addEventListener("input", check);
+      holdBox.appendChild(h("h2", { text: "Бронь эксклюзива" }));
+      holdBox.appendChild(h("p", { className: on ? "live" : "dim", text: on ? "Бронь стоит " + holdText(b.exclusive_hold_until) + ". Время Киева." : "Брони нет. Время Киева." }));
+      holdBox.appendChild(h("p", { className: "dim small", text: "Пока бронь стоит, эксклюзив нельзя предложить и купить на сайте. WAV и Unlimited продаются." }));
+      holdBox.appendChild(h("div", { className: "when" }, h("div", null, h("label", { for: "hold-day", text: "День" }), day), h("div", null, h("label", { for: "hold-time", text: "Время" }), time)));
+      holdBox.appendChild(presets);
+      holdBox.appendChild(problem);
+      holdBox.appendChild(set.el);
+      if (on) {
+        holdBox.appendChild(button("Снять бронь", function () {
+          post("/hold", { until: null }).then(function () { haptic("success"); b.exclusive_hold_until = null; paintHold(); repaint(); say("Бронь снята.", false); })
+            .catch(function (e) { haptic("error"); say("Не получилось снять.", true, e); });
+        }));
+      }
+      s.setAction(set);
+      check();
+    }
+
+    // hide / show on the site
+    function paintVisibility() {
+      if (b.is_beat === false || b.sold_at) return null;
+      var toggle = button(b.hidden ? "Показать на сайте" : "Скрыть с сайта", function () {
+        function go() {
+          post("", { hidden: !b.hidden }).then(function () { haptic("success"); b.hidden = !b.hidden; toggle.textContent = b.hidden ? "Показать на сайте" : "Скрыть с сайта"; repaint(); say(b.hidden ? "Бит скрыт." : "Бит снова на сайте.", false); })
+            .catch(function (e) { haptic("error"); say("Не получилось.", true, e); });
+        }
+        if (b.hidden) go(); else tg.showConfirm("Скрыть бит «" + b.name + "» с сайта?", function (yes) { if (yes) go(); });
+      });
+      return toggle;
+    }
+    parts.push(paintVisibility());
+    parts.push(out);
+    parts.push(h("p", { className: "mono", style: "margin-top:12px", text: "post " + id }));
+    s.fill(parts);
+    repaint();
+    paintHold();
+  }
+
   // ---- Лицензии
 
   function licensesScreen() {
     if (screens.licenses) return screens.licenses;
-    var s = split(); screens.licenses = s;
+    var s = split("Выберите лицензию"); screens.licenses = s;
     var query = h("input", { id: "query", placeholder: "Почта, имя или id", autocomplete: "off", "data-search": "1", "aria-label": "Поиск лицензий" });
     var found = h("div"), orders = h("div"), ordersTitle = h("h2", { text: "Заказы без ключа" });
     var findSeq = 0, foundOnce = false;
@@ -738,7 +937,7 @@
 
   // -------------------------------------------------------------------------
 
-  function ownerTabs() { return ["today", "contracts", "licenses", "products", "support"]; } // + "offers" after "today" when OFFERS_TAB
+  function ownerTabs() { return ["today", "beats", "contracts", "licenses", "products", "support"]; } // + "offers" after "today" when OFFERS_TAB
   function renderTabs() {
     tabsEl.textContent = "";
     var owner = !!(state.me && state.me.is_owner);
@@ -763,8 +962,8 @@
     var s;
     if (state.tab === "support") renderSupport();
     else if (state.tab === "today" && state.me.is_owner) renderToday();
-    else if ((state.tab === "contracts" || state.tab === "licenses") && state.me.is_owner) {
-      s = state.tab === "contracts" ? contractsScreen() : licensesScreen();
+    else if ((state.tab === "beats" || state.tab === "contracts" || state.tab === "licenses") && state.me.is_owner) {
+      s = state.tab === "beats" ? beatsScreen() : state.tab === "contracts" ? contractsScreen() : licensesScreen();
       s.mount(); state.current = s;
       if (s.loadedOnce) s.refresh();
       s.loadedOnce = true;
