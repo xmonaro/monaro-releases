@@ -117,9 +117,15 @@ body.mainbtn { padding-bottom: calc(96px + var(--bottom)); }
 
 /* beats: a hold is the live thing (violet), the date and the time side by side */
 .list-item .live, .live { color: var(--violet-ink); }
-.when { display: flex; gap: 24px; }
-.when > div { flex: 1; min-width: 0; }
-.when label { margin-top: 0; }
+.when { display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 16px; row-gap: 12px; align-items: center; margin-top: 16px; }
+.when-l { color: var(--muted); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 12px; background: none; border: 1px solid var(--rule); border-radius: 0; color: var(--muted); font: 400 15px "Archivo", sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
+.chip[aria-pressed="true"] { color: var(--ink); background: var(--ground-2); border-color: var(--violet); }
+.chip:focus-visible, .clock select:focus-visible { box-shadow: inset 0 0 0 1px var(--violet); outline: 0; }
+.clock { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.clock select { appearance: none; -webkit-appearance: none; min-height: 44px; min-width: 72px; padding: 0 12px; background: var(--ground-2); border: 1px solid var(--rule); border-radius: 0; color: var(--ink); font: 400 17px "Archivo", sans-serif; font-variant-numeric: tabular-nums; text-align: center; text-align-last: center; cursor: pointer; }
+.when-sum { margin: 16px 0 0; color: var(--violet-ink); font-variant-numeric: tabular-nums; min-height: 1.4em; }
 .presets { margin-top: 4px; }
 
 /* the Today columns stack on a phone */

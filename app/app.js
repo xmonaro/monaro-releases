@@ -653,10 +653,12 @@
     function offset(sec) { var p = kyivParts(sec); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 1000 - Math.floor(sec / 60) * 60; }
     return wall - offset(wall - offset(wall - 3 * 3600));
   }
-  // "до 12 декабря, 18:00"
+  // "2026-12-12" to "12.12.2026": the locale never picks the format
+  function dmy(iso) { var d = iso.split("-"); return d[2] + "." + d[1] + "." + d[0]; }
+  // "до 12.12.2026, 18:00"
   function holdText(sec) {
     var at = new Date(sec * 1000);
-    return "до " + new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV, day: "numeric", month: "long" }).format(at) + ", " + new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+    return "до " + dmy(kyivFields(sec).date) + ", " + new Intl.DateTimeFormat("ru-RU", { timeZone: KYIV, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
   }
   function usd(cents) { return "$" + (cents % 100 ? (cents / 100).toFixed(2) : String(cents / 100)); }
   function priceLine(b) {
@@ -757,23 +759,48 @@
       if (b.is_beat === false || b.sold_at) { s.setAction(null); return; }
       var on = holdOn(b);
       var fields = kyivFields(on ? b.exclusive_hold_until : serverNow() + 2 * 3600);
-      var day = h("input", { type: "date", id: "hold-day", value: fields.date, min: kyivFields(serverNow()).date, max: kyivFields(s.holdMax()).date });
-      var time = h("input", { type: "time", id: "hold-time", value: fields.time, step: "60" });
+      var st = { date: fields.date, hh: fields.time.slice(0, 2), mm: ("0" + Math.floor(+fields.time.slice(3) / 15) * 15).slice(-2) };
+      var WD = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+      var today = kyivParts(serverNow()), lastDay = kyivFields(s.holdMax()).date, chips = [];
+      var dayRow = h("div", { className: "chips", role: "group", "aria-label": "День" });
+      for (var i = 0; i < 8; i++) {
+        var dt = new Date(Date.UTC(+today.year, +today.month - 1, +today.day + i)), iso = dt.toISOString().slice(0, 10);
+        if (iso > lastDay) break;
+        (function (iso, dt) {
+          var chip = h("button", { type: "button", className: "chip", "data-date": iso, text: WD[dt.getUTCDay()] + " " + dmy(iso).slice(0, 5), onclick: function () { st.date = iso; paint(); check(); } });
+          chips.push(chip); dayRow.appendChild(chip);
+        })(iso, dt);
+      }
+      function pick(id, label, values, key) {
+        var sel = h("select", { id: id, "aria-label": label });
+        values.forEach(function (v) { sel.appendChild(h("option", { value: v, text: v })); });
+        sel.addEventListener("change", function () { st[key] = sel.value; paint(); check(); });
+        return sel;
+      }
+      var hours = [], mins = ["00", "15", "30", "45"];
+      for (var k = 0; k < 24; k++) hours.push(("0" + k).slice(-2));
+      var hh = pick("hold-hh", "Часы", hours, "hh"), mm = pick("hold-mm", "Минуты", mins, "mm");
+      var sum = h("p", { className: "when-sum" });
+      function paint() {
+        chips.forEach(function (c) { c.setAttribute("aria-pressed", c.getAttribute("data-date") === st.date ? "true" : "false"); });
+        hh.value = st.hh; mm.value = st.mm;
+      }
       var problem = h("p", { className: "error" }); problem.hidden = true;
       var set = action("Поставить бронь", function () { apply(); });
       var presets = h("div", { className: "filters presets" });
-      [1, 2, 4, 8].forEach(function (hours) {
-        presets.appendChild(h("button", { type: "button", text: "+" + hours + " ч", onclick: function () {
-          var f = kyivFields(Math.min(serverNow() + hours * 3600, s.holdMax() - 30)); day.value = f.date; time.value = f.time; check();
+      [1, 2, 4, 8].forEach(function (n) {
+        presets.appendChild(h("button", { type: "button", text: "+" + n + " ч", onclick: function () {
+          var f = kyivFields(Math.min(serverNow() + n * 3600, s.holdMax() - 30)); st.date = f.date; st.hh = f.time.slice(0, 2); st.mm = ("0" + Math.floor(+f.time.slice(3) / 15) * 15).slice(-2); paint(); check();
         } }));
       });
-      function chosen() { return kyivToUnix(day.value, time.value); }
+      function chosen() { return kyivToUnix(st.date, st.hh + ":" + st.mm); }
       function check() {
         var at = chosen(), text = "", ok = false;
         if (at === null) text = "Выберите день и время.";
         else if (at <= serverNow()) text = "Это время уже прошло.";
         else if (at > s.holdMax()) text = "Дальше всего можно " + holdText(s.holdMax()) + ".";
         else ok = true;
+        sum.textContent = at === null ? "" : holdText(at) + " (Киев)";
         problem.textContent = text; problem.hidden = ok || !text;
         set.update({ text: ok ? "Бронь " + holdText(at) : "Поставить бронь", active: ok });
       }
@@ -789,11 +816,13 @@
           say(e.code === "bad_request" ? "Сервер не принял это время. Выберите другое." : e.code === "not_found" ? "Бит не найден." : "Не получилось. Проверьте сеть и повторите.", true, e);
         });
       }
-      day.addEventListener("input", check); time.addEventListener("input", check);
       holdBox.appendChild(h("h2", { text: "Бронь эксклюзива" }));
       holdBox.appendChild(h("p", { className: on ? "live" : "dim", text: on ? "Бронь стоит " + holdText(b.exclusive_hold_until) + ". Время Киева." : "Брони нет. Время Киева." }));
       holdBox.appendChild(h("p", { className: "dim small", text: "Пока бронь стоит, эксклюзив нельзя предложить и купить на сайте. WAV и Unlimited продаются." }));
-      holdBox.appendChild(h("div", { className: "when" }, h("div", null, h("label", { for: "hold-day", text: "День" }), day), h("div", null, h("label", { for: "hold-time", text: "Время" }), time)));
+      holdBox.appendChild(h("div", { className: "when" },
+        h("span", { className: "when-l", text: "День" }), dayRow,
+        h("span", { className: "when-l", text: "Время" }), h("div", { className: "clock" }, hh, h("span", { text: ":" }), mm)));
+      holdBox.appendChild(sum);
       holdBox.appendChild(presets);
       holdBox.appendChild(problem);
       holdBox.appendChild(set.el);
@@ -804,6 +833,7 @@
         }));
       }
       s.setAction(set);
+      paint();
       check();
     }
 
