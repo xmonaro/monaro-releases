@@ -1,8 +1,14 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "url": "https://monarolab.com/plugins/surface/",
-  "notes": "Surface 1.0, the first release: six factory presets; loading a preset keeps the window size",
+  "notes": [
+    "macOS: Apple Silicon only. Intel Macs are no longer supported.",
+    "VST3 now installs into a MONARO folder; the installer removes the old copy, so your DAW lists Surface once.",
+    "Right-click on Bypass, module and EQ power, Delta, Link or Auto Gain opens your DAW's parameter menu (VST3 hosts).",
+    "The plugin no longer shows the license holder's name: just \"Licensed\".",
+    "Manual, update check and release page moved to monarolab.com."
+  ],
   "changelogUrl": "https://monarolab.com/plugins/surface/",
-  "downloadMac": "https://github.com/xmonaro/monaro-releases/releases/download/surface-1.0.0/Surface_Installer.pkg",
-  "downloadWindows": "https://github.com/xmonaro/monaro-releases/releases/download/surface-1.0.0/Surface_Installer.exe"
+  "downloadMac": "https://dl.monarolab.com/surface/1.1.0/Surface_Installer.pkg",
+  "downloadWindows": "https://dl.monarolab.com/surface/1.1.0/Surface_Installer.exe"
 }
