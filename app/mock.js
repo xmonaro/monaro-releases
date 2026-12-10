@@ -55,7 +55,10 @@
     function has(o) { return JSON.stringify(o).toLowerCase().indexOf(q) >= 0; }
     if (p === "/app/me") return reply({ is_owner: true, language: "ru", licenses: [{ id: "33333333-3333-4333-8333-333333333301", product_name: "Surface", customer_name: "MONARO", status: "active", max_machines: 1, machines: [{ label: "MacBook" }], created_at: now - 100 * day, download: "https://example.com/s.dmg" }], buy: [], support: "@monaro_support" });
     if (p === "/app/admin/contracts" && method === "GET") return reply({ contracts: contracts.filter(has), total: contracts.length });
-    if (p === "/app/admin/contracts" && method === "POST") return reply({ id: "11111111-1111-4111-8111-111111111199", number: "L-0032", client_email: JSON.parse(init.body).client_email, status: "sent" }, 201);
+    if (p === "/app/admin/contracts" && method === "POST") {
+      var made = JSON.parse(init.body), draft = made.delivery === "pdf";
+      return reply({ id: "11111111-1111-4111-8111-111111111199", number: "L-0032", client_email: made.client_email, status: draft ? "draft" : "sent", pdf_sent: draft || undefined }, 201);
+    }
     if (p === "/app/admin/licenses" && method === "GET") return reply({ licenses: licenses.filter(has) });
     if (p === "/app/admin/orders") return reply({ orders: orders });
     if (p === "/app/admin/beats") return reply({ beats: beats.filter(has) });
@@ -74,6 +77,7 @@
         return reply({ ok: true, exclusive_hold_until: body.until });
       }
       if (typeof body.hidden === "boolean") beat.hidden = body.hidden;
+      if (typeof body.sold === "boolean") beat.sold_at = body.sold ? (beat.sold_at || t) : null;
       return reply({ ok: true });
     }
     if (p === "/app/admin/name-ua") return reply({ ua: "Петров Іван Іванович", transcribed: ["Іванович"] });
