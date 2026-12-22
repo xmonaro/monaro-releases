@@ -386,6 +386,18 @@
     return s;
   }
 
+  // The owner's signing page in Documenso, asked for at the tap (the link signs without a sign-in, so it is not kept here)
+  function signButton(id, say) {
+    var b = button("Подписать", function () {
+      b.disabled = true;
+      api("POST", "/app/admin/contracts/" + id + "/sign-link").then(function (r) {
+        b.disabled = false;
+        if (r.url) { haptic("success"); tg.openLink(r.url); } else { b.hidden = true; say("Ваша подпись уже стоит. Ждём клиента.", false); }
+      }).catch(function (e) { b.disabled = false; haptic("error"); say("Не получилось открыть подпись. Ссылка есть и в письме от Documenso.", true, e); });
+    }, "primary");
+    return b;
+  }
+
   function openContract(s, id) {
     s.open(id, [h("p", { className: "dim small", text: "Загрузка…" })]);
     var mine = s.cardSeq = (s.cardSeq || 0) + 1;
@@ -408,6 +420,7 @@
       if (c.signed_at) parts.push(row("Подписан", date(c.signed_at)));
       if (c.error) parts.push(h("p", { className: "error", text: c.error }));
       if (c.status === "sent") {
+        parts.push(signButton(id, say));
         parts.push(button("Проверить статус", function () {
           post("refresh").then(function () { haptic("success"); again(); }).catch(function (e) { haptic("error"); say("Не получилось проверить.", true, e); });
         }));
@@ -585,7 +598,7 @@
 
     var summary = h("div");
     panes[2].appendChild(summary);
-    panes[2].appendChild(h("p", { className: "note", text: "Подпись в Documenso: сначала вы, потом клиент. Письмо придёт на ваш email." }));
+    panes[2].appendChild(h("p", { className: "note", text: "Подпись в Documenso: сначала вы, потом клиент. Подписать можно сразу после отправки, здесь или по письму." }));
     panes[2].appendChild(h("p", { className: "note", text: "«Сохранить PDF»: договор получит номер, бот пришлёт PDF в чат, в Documenso ничего не уйдёт. Так можно подписать КЭП." }));
     var error = h("p", { className: "error" }); error.hidden = true;
     var clear = h("button", { type: "button", className: "link", style: "margin-top:24px", text: "Очистить черновик", onclick: function () { clearDraft(); openForm(s); } });
@@ -638,11 +651,12 @@
         haptic("success"); busy = false; savePdf.disabled = false;
         clearDraft(); requestId = newRequestId(); s.dirty = false; closeConfirm(false);
         s.refresh();
-        var draft = r.status === "draft";
+        var draft = r.status === "draft", toSign = r.status === "sent" && r.id, signOut = h("div");
         s.fill([h("h2", { text: draft ? "Договор сохранён" : r.status === "failed" ? "Договор создан, но не отправился" : "Договор отправлен на подпись" }), row("Номер", r.number), row("Клиент", r.client_email),
           draft ? h("p", { className: r.pdf_sent ? "note" : "error", text: r.pdf_sent ? "PDF в чате с ботом. В Documenso договор не отправлялся." : "PDF не дошёл в чат. Откройте договор и нажмите «Прислать PDF в чат»." })
-            : r.status === "failed" ? h("p", { className: "error", text: r.error || "" }) : h("p", { className: "note", text: "Documenso сначала попросит вашу подпись, потом отправит письмо клиенту." }),
-          r.id ? button("Открыть договор", function () { openContract(s, r.id); }, "primary") : null,
+            : r.status === "failed" ? h("p", { className: "error", text: r.error || "" }) : h("p", { className: "note", text: "Сначала ваша подпись, потом Documenso отправит письмо клиенту." }),
+          toSign ? signButton(r.id, function (text, bad, e) { signOut.textContent = ""; signOut.appendChild(e && e.code === "auth_expired" ? authExpiredNote() : h("p", { className: bad ? "error" : "note", text: text })); }) : null, signOut,
+          r.id ? button("Открыть договор", function () { openContract(s, r.id); }, toSign ? "" : "primary") : null,
           button("К договорам", function () { s.close(); })]);
         s.setBack(s.close); s.setAction(null);
       }).catch(function (e) {
