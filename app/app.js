@@ -484,9 +484,13 @@
     var requestId = newRequestId();
     var draft = {};
     try { draft = JSON.parse(sessionStorage.getItem("contractDraft") || "{}") || {}; } catch (e) { draft = {}; }
-    var template = draft.template === "L-RU" ? "L-RU" : "L-UA";
+    var template = /^LW?-(UA|RU)$/.test(draft.template) ? draft.template : "L-UA"; // L- Unlimited, LW- WAV
+    function isWav() { return template.indexOf("LW-") === 0; }
+    function isRu() { return /-RU$/.test(template); }
+    // the fields this contract does not print: the Russian column without it, the trackout's hash in a WAV licence
+    function unused(f) { return (f[3] && !isRu()) || (f[0] === "stems_sha256" && isWav()); }
     var beatId = typeof draft.beat_message_id === "number" ? draft.beat_message_id : null;
-    var inputs = {}, wraps = [], step = 1;
+    var inputs = {}, wraps = {}, step = 1;
     var panes = [h("div"), h("div"), h("div")];
 
     function touched() { s.dirty = true; closeConfirm(true); saveDraft(); }
@@ -496,12 +500,14 @@
       try { sessionStorage.setItem("contractDraft", JSON.stringify(d)); } catch (e) { /* the draft is a convenience */ }
     }
 
-    var tUA = button("UA", function () { setTemplate("L-UA"); touched(); });
-    var tRU = button("UA + RU", function () { setTemplate("L-RU"); touched(); });
-    function setTemplate(name) {
-      template = name;
-      tUA.classList.toggle("primary", name === "L-UA"); tRU.classList.toggle("primary", name === "L-RU");
-      wraps.forEach(function (w) { w.hidden = name !== "L-RU"; });
+    var tUnl = button("Unlimited", function () { setTemplate(false, isRu()); touched(); });
+    var tWav = button("WAV", function () { setTemplate(true, isRu()); touched(); });
+    var tUA = button("UA", function () { setTemplate(isWav(), false); touched(); });
+    var tRU = button("UA + RU", function () { setTemplate(isWav(), true); touched(); });
+    function setTemplate(wav, ru) {
+      template = (wav ? "LW-" : "L-") + (ru ? "RU" : "UA");
+      [[tUnl, !wav], [tWav, wav], [tUA, !ru], [tRU, ru]].forEach(function (t) { t[0].classList.toggle("primary", t[1]); t[0].setAttribute("aria-pressed", String(t[1])); });
+      FORM_FIELDS.forEach(function (f) { wraps[f[0]].hidden = unused(f); });
     }
 
     var beatQuery = h("input", { placeholder: "Поиск по названию", autocomplete: "off", id: "cf-beat-search", "data-search": "1" });
@@ -527,6 +533,9 @@
     }
     beatQuery.addEventListener("input", debounce(searchBeats, 300));
 
+    panes[0].appendChild(h("label", { text: "Лицензия" }));
+    panes[0].appendChild(h("div", { className: "buttons" }, tUnl, tWav));
+    panes[0].appendChild(h("label", { text: "Язык договора" }));
     panes[0].appendChild(h("div", { className: "buttons" }, tUA, tRU));
     panes[0].appendChild(h("label", { for: "cf-beat-search", text: "Бит из канала" }));
     panes[0].appendChild(beatQuery); panes[0].appendChild(beatList);
@@ -539,7 +548,7 @@
       input.addEventListener("input", touched);
       inputs[f[0]] = input;
       var wrap = h("div", null, h("label", { for: "cf-" + f[0], text: f[1] }), input);
-      if (f[3]) wraps.push(wrap);
+      wraps[f[0]] = wrap;
       panes[f[4] - 1].appendChild(wrap);
     });
     inputs.beat_name.addEventListener("input", function () { beatId = null; });
@@ -583,11 +592,11 @@
     function paintSummary() {
       summary.textContent = "";
       FORM_FIELDS.slice().sort(function (a, b) { return a[4] - b[4]; }).forEach(function (f) {
-        if (f[3] && template !== "L-RU") return;
+        if (unused(f)) return;
         var v = inputs[f[0]].value.trim();
         summary.appendChild(row(f[1].replace(/ \(.*$/, ""), v || h("span", { className: "dim", text: "—" })));
       });
-      summary.appendChild(row("Тип договора", template === "L-RU" ? "UA + RU" : "UA"));
+      summary.appendChild(row("Тип договора", (isWav() ? "WAV" : "Unlimited") + ", " + (isRu() ? "UA + RU" : "UA")));
     }
     var steps = h("div", { className: "steps" }, h("i"), h("i"), h("i"));
     var stepTitle = h("span", { className: "engraved" });
@@ -619,7 +628,7 @@
       error.hidden = true;
       var body = { template: template, request_id: requestId, delivery: delivery };
       if (beatId !== null) body.beat_message_id = beatId;
-      FORM_FIELDS.forEach(function (f) { body[f[0]] = inputs[f[0]].value.trim(); });
+      FORM_FIELDS.forEach(function (f) { body[f[0]] = unused(f) ? "" : inputs[f[0]].value.trim(); }); // a value left in a hidden field is not sent
       body.amount_num = body.amount_num.replace(/\s/g, "");
       busy = true; savePdf.disabled = true;
       next.update({ active: false, progress: true });
@@ -648,7 +657,7 @@
     }
 
     s.open("", [form]);
-    setTemplate(template);
+    setTemplate(isWav(), isRu());
     setStep(1);
     if (beatId !== null) beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала." }));
   }
