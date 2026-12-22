@@ -487,8 +487,10 @@
     var template = /^LW?-(UA|RU)$/.test(draft.template) ? draft.template : "L-UA"; // L- Unlimited, LW- WAV
     function isWav() { return template.indexOf("LW-") === 0; }
     function isRu() { return /-RU$/.test(template); }
-    // the fields this contract does not print: the Russian column without it, the trackout's hash in a WAV licence
-    function unused(f) { return (f[3] && !isRu()) || (f[0] === "stems_sha256" && isWav()); }
+    // the fields not asked: the Russian column without it, the trackout's hash in a WAV licence, both hashes of a beat
+    // picked from the channel (the Worker takes them from its files)
+    function unused(f) { return (f[3] && !isRu()) || (f[0] === "stems_sha256" && isWav()) || (/_sha256$/.test(f[0]) && beatId !== null); }
+    function showFields() { FORM_FIELDS.forEach(function (f) { wraps[f[0]].hidden = unused(f); }); }
     var beatId = typeof draft.beat_message_id === "number" ? draft.beat_message_id : null;
     var inputs = {}, wraps = {}, step = 1;
     var panes = [h("div"), h("div"), h("div")];
@@ -507,7 +509,7 @@
     function setTemplate(wav, ru) {
       template = (wav ? "LW-" : "L-") + (ru ? "RU" : "UA");
       [[tUnl, !wav], [tWav, wav], [tUA, !ru], [tRU, ru]].forEach(function (t) { t[0].classList.toggle("primary", t[1]); t[0].setAttribute("aria-pressed", String(t[1])); });
-      FORM_FIELDS.forEach(function (f) { wraps[f[0]].hidden = unused(f); });
+      showFields();
     }
 
     var beatQuery = h("input", { placeholder: "Поиск по названию", autocomplete: "off", id: "cf-beat-search", "data-search": "1" });
@@ -524,8 +526,8 @@
         r.beats.forEach(function (b) {
           var meta = [b.bpm ? b.bpm + " BPM" : "", b.musical_key || ""].filter(Boolean).join(" ");
           beatList.appendChild(h("button", { type: "button", className: "list-item", onclick: function () {
-            inputs.beat_name.value = b.name; beatId = b.message_id; beatList.textContent = "";
-            beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала: " + b.name }));
+            inputs.beat_name.value = b.name; beatId = b.message_id; showFields(); beatList.textContent = "";
+            beatList.appendChild(h("p", { className: "note", text: "Выбран бит из канала: " + b.name + ". Хэши файлов подставятся сами." }));
             touched();
           } }, document.createTextNode(b.name + (meta ? " · " + meta : ""))));
         });
@@ -551,7 +553,7 @@
       wraps[f[0]] = wrap;
       panes[f[4] - 1].appendChild(wrap);
     });
-    inputs.beat_name.addEventListener("input", function () { beatId = null; });
+    inputs.beat_name.addEventListener("input", function () { beatId = null; showFields(); });
 
     // Earlier clients: the list API returns only the short name and the email, so only the email is taken over.
     var known = [], seen = {};
