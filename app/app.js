@@ -3,7 +3,7 @@
 // launch data with each request. Text goes into the page only through textContent.
 (function () {
   "use strict";
-  var API = "https://license.monaro.workers.dev";
+  var API = "https://api.monarolab.com";
   var tg = window.Telegram && window.Telegram.WebApp;
   var view = document.getElementById("view");
   var tabsEl = document.getElementById("tabs");

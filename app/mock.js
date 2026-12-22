@@ -50,7 +50,7 @@
   var realFetch = window.fetch;
   function reply(data, status) { return Promise.resolve(new Response(JSON.stringify(data), { status: status || 200, headers: { "content-type": "application/json" } })); }
   window.fetch = function (url, init) {
-    if (String(url).indexOf("license.monaro.workers.dev") < 0) return realFetch.apply(this, arguments);
+    if (String(url).indexOf("api.monarolab.com") < 0) return realFetch.apply(this, arguments);
     var u = new URL(url), q = (u.searchParams.get("q") || "").toLowerCase(), method = (init && init.method) || "GET", p = u.pathname;
     function has(o) { return JSON.stringify(o).toLowerCase().indexOf(q) >= 0; }
     if (p === "/app/me") return reply({ is_owner: true, language: "ru", licenses: [{ id: "33333333-3333-4333-8333-333333333301", product_name: "Surface", customer_name: "MONARO", status: "active", max_machines: 1, machines: [{ label: "MacBook" }], created_at: now - 100 * day, download: "https://example.com/s.dmg" }], buy: [], support: "@monaro_support" });
