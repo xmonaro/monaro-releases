@@ -332,13 +332,14 @@
 
   // ---- Договоры
 
-  var STATUS_RU = { sending: "Отправляется", sent: "На подписи в Documenso", signed: "Подписан", failed: "Ошибка отправки", rejected: "Отклонён клиентом", cancelled: "Отменён" };
-  var STATUS_OK = { sending: true, sent: true, signed: true };
-  var FILTERS = [["all", "Все"], ["sent", "На подписи"], ["failed", "Ошибка"], ["signed", "Подписаны"]];
+  var STATUS_RU = { draft: "Черновик (PDF)", sending: "Отправляется", sent: "На подписи в Documenso", signed: "Подписан", failed: "Ошибка отправки", rejected: "Отклонён клиентом", cancelled: "Отменён" };
+  var STATUS_OK = { draft: true, sending: true, sent: true, signed: true };
+  var FILTERS = [["all", "Все"], ["draft", "Черновики"], ["sent", "На подписи"], ["failed", "Ошибка"], ["signed", "Подписаны"]];
   function inFilter(f, c) {
     if (f === "sent") return c.status === "sent" || c.status === "sending";
     if (f === "failed") return c.status === "failed" || c.status === "rejected";
     if (f === "signed") return c.status === "signed";
+    if (f === "draft") return c.status === "draft";
     return true;
   }
   function contractRow(c, onclick) {
@@ -411,14 +412,27 @@
           post("refresh").then(function () { haptic("success"); again(); }).catch(function (e) { haptic("error"); say("Не получилось проверить.", true, e); });
         }));
       }
+      if (c.status === "draft") {
+        parts.push(h("p", { className: "note", text: "Договор не отправлялся в Documenso. Подпишите PDF другим способом, например КЭП, или отправьте на подписание." }));
+        parts.push(button("Отправить на подписание", function () {
+          tg.showConfirm("Отправить договор № " + c.number + " на подписание в Documenso? Клиенту придёт письмо.", function (yes) {
+            if (yes) post("send").then(function () { haptic("success"); again(); }).catch(function (e) { haptic("error"); say("Не отправлен.", true, e); });
+          });
+        }, "primary"));
+      }
+      if (c.status !== "cancelled") {
+        parts.push(button(c.status === "signed" ? "Прислать подписанный PDF в чат" : "Прислать PDF в чат", function () {
+          post("pdf").then(function () { haptic("success"); say("PDF в чате с ботом.", false); }).catch(function (e) { haptic("error"); say("Не получилось прислать PDF.", true, e); });
+        }));
+      }
       if (c.status === "failed") {
         parts.push(button("Отправить снова", function () {
           post("send").then(function () { haptic("success"); again(); }).catch(function (e) { haptic("error"); say("Не отправлен.", true, e); });
         }));
       }
-      if (c.status === "sent" || c.status === "failed") {
+      if (c.status === "sent" || c.status === "failed" || c.status === "draft") {
         parts.push(button("Отменить", function () {
-          tg.showConfirm("Отменить договор? В Documenso он тоже отменится.", function (yes) {
+          tg.showConfirm(c.status === "draft" ? "Отменить черновик договора № " + c.number + "?" : "Отменить договор? В Documenso он тоже отменится.", function (yes) {
             if (yes) post("cancel").then(function () { haptic("success"); again(); }).catch(function (e) { haptic("error"); say("Не отменён.", true, e); });
           });
         }, "danger"));
@@ -561,6 +575,7 @@
     var summary = h("div");
     panes[2].appendChild(summary);
     panes[2].appendChild(h("p", { className: "note", text: "Подпись в Documenso: сначала вы, потом клиент. Письмо придёт на ваш email." }));
+    panes[2].appendChild(h("p", { className: "note", text: "«Сохранить PDF»: договор получит номер, бот пришлёт PDF в чат, в Documenso ничего не уйдёт. Так можно подписать КЭП." }));
     var error = h("p", { className: "error" }); error.hidden = true;
     var clear = h("button", { type: "button", className: "link", style: "margin-top:24px", text: "Очистить черновик", onclick: function () { clearDraft(); openForm(s); } });
 
@@ -577,7 +592,9 @@
     var steps = h("div", { className: "steps" }, h("i"), h("i"), h("i"));
     var stepTitle = h("span", { className: "engraved" });
     var next = action("Дальше", function () { advance(); });
-    var form = h("div", null, h("h2", { text: "Новый договор" }), steps, stepTitle, h("div", { style: "height:8px" }), panes[0], panes[1], panes[2], error, next.el, clear);
+    var savePdf = button("Сохранить PDF", function () { if (!busy) send("pdf"); });
+    var busy = false;
+    var form = h("div", null, h("h2", { text: "Новый договор" }), steps, stepTitle, h("div", { style: "height:8px" }), panes[0], panes[1], panes[2], error, next.el, savePdf, clear);
 
     function setStep(n) {
       step = n; error.hidden = true;
@@ -585,6 +602,7 @@
       Array.prototype.forEach.call(steps.children, function (b, i) { b.classList.toggle("on", i < n); });
       stepTitle.textContent = "Шаг " + n + " из 3 · " + STEP_TITLES[n - 1];
       clear.hidden = n !== 1;
+      savePdf.hidden = n !== 3;
       if (n === 3) paintSummary();
       next.update({ text: n === 3 ? "Отправить на подпись" : "Дальше", active: true, progress: false });
       s.setAction(next);
@@ -595,25 +613,29 @@
       if (step === 1 && (!inputs.beat_name.value.trim() || !inputs.amount_num.value.trim())) { fail("Укажи название бита и сумму."); return; }
       if (step === 2 && (!/@/.test(inputs.client_email.value) || !inputs.client_name_ua.value.trim())) { fail("Укажи email и ФИО клиента (укр.)."); return; }
       if (step < 3) { setStep(step + 1); return; }
-      send();
+      send("documenso");
     }
-    function send() {
+    function send(delivery) {
       error.hidden = true;
-      var body = { template: template, request_id: requestId };
+      var body = { template: template, request_id: requestId, delivery: delivery };
       if (beatId !== null) body.beat_message_id = beatId;
       FORM_FIELDS.forEach(function (f) { body[f[0]] = inputs[f[0]].value.trim(); });
       body.amount_num = body.amount_num.replace(/\s/g, "");
+      busy = true; savePdf.disabled = true;
       next.update({ active: false, progress: true });
       api("POST", "/app/admin/contracts", body).then(function (r) {
-        haptic("success");
+        haptic("success"); busy = false; savePdf.disabled = false;
         clearDraft(); requestId = newRequestId(); s.dirty = false; closeConfirm(false);
         s.refresh();
-        s.fill([h("h2", { text: r.status === "failed" ? "Договор создан, но не отправился" : "Договор отправлен на подпись" }), row("Номер", r.number), row("Клиент", r.client_email),
-          r.status === "failed" ? h("p", { className: "error", text: r.error || "" }) : h("p", { className: "note", text: "Documenso сначала попросит вашу подпись, потом отправит письмо клиенту." }),
+        var draft = r.status === "draft";
+        s.fill([h("h2", { text: draft ? "Договор сохранён" : r.status === "failed" ? "Договор создан, но не отправился" : "Договор отправлен на подпись" }), row("Номер", r.number), row("Клиент", r.client_email),
+          draft ? h("p", { className: r.pdf_sent ? "note" : "error", text: r.pdf_sent ? "PDF в чате с ботом. В Documenso договор не отправлялся." : "PDF не дошёл в чат. Откройте договор и нажмите «Прислать PDF в чат»." })
+            : r.status === "failed" ? h("p", { className: "error", text: r.error || "" }) : h("p", { className: "note", text: "Documenso сначала попросит вашу подпись, потом отправит письмо клиенту." }),
           r.id ? button("Открыть договор", function () { openContract(s, r.id); }, "primary") : null,
           button("К договорам", function () { s.close(); })]);
         s.setBack(s.close); s.setAction(null);
       }).catch(function (e) {
+        busy = false; savePdf.disabled = false;
         next.update({ active: true, progress: false });
         if (e.message === "expired") return;
         if (e.code === "auth_expired") { haptic("error"); error.textContent = ""; error.appendChild(authExpiredNote()); error.hidden = false; return; }
@@ -849,7 +871,29 @@
       });
       return toggle;
     }
+    // sold by hand (an exclusive sold in direct messages): the beat leaves the site; a contract's mark is not taken off here
+    function paintSold() {
+      if (b.is_beat === false) return null;
+      function apply(sold) {
+        post("", { sold: sold }).then(function () {
+          haptic("success");
+          var at = sold ? serverNow() : null, cur = s.item(id);
+          b.sold_at = at; if (cur) cur.sold_at = at;
+          s.paint(); openBeat(s, id);
+        }).catch(function (e) {
+          haptic("error");
+          say(e.code === "sold_by_contract" ? "Бит продан по договору. Эту отметку здесь не снять." : e.code === "not_found" ? "Бит не найден." : "Не получилось. Проверьте сеть и повторите.", true, e);
+        });
+      }
+      if (b.sold_at) return button("Снять отметку «Продан»", function () {
+        tg.showConfirm("Вернуть бит «" + b.name + "» в продажу?", function (yes) { if (yes) apply(false); });
+      });
+      return button("Отметить проданным", function () {
+        tg.showConfirm("Отметить бит «" + b.name + "» проданным? Он пропадёт с сайта.", function (yes) { if (yes) apply(true); });
+      });
+    }
     parts.push(paintVisibility());
+    parts.push(paintSold());
     parts.push(out);
     parts.push(h("p", { className: "mono", style: "margin-top:12px", text: "post " + id }));
     s.fill(parts);
